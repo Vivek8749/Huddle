@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --color-cue-50: #fffbeb;
+  --color-cue-100: #fef3c7;
+  --color-cue-400: #fbbf24;
+  --color-cue-500: #f59e0b;
+  --color-cue-600: #d97706;
+  --color-cue-700: #b45309;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-cue-500;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cue-500 focus:ring-2 focus:ring-cue-100 focus:outline-none disabled:bg-slate-100;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold tracking-wide text-slate-600 uppercase;
+  }
+}
+
+/* Gentle pulse used for "just changed" highlights on the guest page. */
+@keyframes cue-flash {
+  0% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0.55); }
+  100% { box-shadow: 0 0 0 14px rgb(245 158 11 / 0); }
+}
+.cue-flash {
+  animation: cue-flash 1.6s ease-out 3;
+}
+
+@keyframes snow {
+  from { transform: translateY(-10%); }
+  to { transform: translateY(110%); }
+}
+
+/* Poster theme: the scrolling strip under the hero. */
+@keyframes cue-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.cue-marquee {
+  animation: cue-marquee 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cue-flash { animation: none; }
+  .cue-marquee { animation: none; }
+}
