@@ -1,0 +1,95 @@
+{
+  "title": "Frostlight Festival 2026",
+  "tagline": "One cold night, a thousand warm lights.",
+  "description": "The campus winter festival is back. Expect lantern-lit walkways, live music on the open-air stage, hot chocolate stalls run by student clubs, and a closing lantern walk across the quad. Everyone on campus and their families are welcome.",
+  "startsAt": "2026-12-23T16:00",
+  "endsAt": "2026-12-23T22:00",
+  "timezone": "Asia/Kolkata",
+  "hostName": "Student Activities Council",
+  "contactEmail": "festival@example.edu",
+  "locations": [
+    {
+      "id": "open-air-stage",
+      "name": "Open-Air Stage, Central Lawn",
+      "address": "Central Lawn, north of the Library",
+      "entrance": "Enter from the Library path; the lawn is open on all sides.",
+      "accessibility": [
+        "Step-free paved path from the Library drop-off point",
+        "Reserved seating area to the left of the stage"
+      ],
+      "indoor": false
+    },
+    {
+      "id": "food-court",
+      "name": "Cocoa Lane Food Stalls",
+      "address": "Walkway between Hostel Block A and the Sports Complex",
+      "entrance": "Open walkway, entry from either end.",
+      "accessibility": ["Level walkway, no steps"],
+      "indoor": false
+    },
+    {
+      "id": "student-center-hall-b",
+      "name": "Student Center, Hall B",
+      "address": "Student Center, Ground Floor",
+      "entrance": "Use the East entrance facing the parking lot; the main doors are closed after 6 PM.",
+      "accessibility": [
+        "Ramp and automatic doors at the East entrance",
+        "Lift to all floors",
+        "Quiet room available in Room G04"
+      ],
+      "indoor": true
+    }
+  ],
+  "sessions": [
+    {
+      "id": "opening-lights",
+      "title": "Opening & Lighting Ceremony",
+      "startsAt": "2026-12-23T16:00",
+      "endsAt": "2026-12-23T16:30",
+      "locationId": "open-air-stage",
+      "description": "The Dean switches on the festival lights.",
+      "host": "Student Activities Council"
+    },
+    {
+      "id": "cocoa-stalls",
+      "title": "Hot Chocolate & Winter Food Stalls",
+      "startsAt": "2026-12-23T16:30",
+      "endsAt": "2026-12-23T21:30",
+      "locationId": "food-court",
+      "description": "Club-run stalls with hot chocolate, soups and snacks.",
+      "host": null
+    },
+    {
+      "id": "acapella-night",
+      "title": "Acapella Night: Harmonix",
+      "startsAt": "2026-12-23T19:00",
+      "endsAt": "2026-12-23T20:00",
+      "locationId": "open-air-stage",
+      "description": "The campus acapella group performs winter classics.",
+      "host": "Harmonix"
+    },
+    {
+      "id": "lantern-walk",
+      "title": "Closing Lantern Walk",
+      "startsAt": "2026-12-23T21:15",
+      "endsAt": "2026-12-23T22:00",
+      "locationId": "open-air-stage",
+      "description": "Walk the quad together with paper lanterns.",
+      "host": null
+    }
+  ],
+  "registration": {
+    "enabled": true,
+    "capacity": 400,
+    "deadline": "2026-12-23T12:00"
+  },
+  "guestNotes": [
+    "Evenings drop to around 6°C. Bring a warm jacket.",
+    "Lanterns are provided free at the Library entrance."
+  ],
+  "invitation": {
+    "headline": "You're invited to Frostlight 2026",
+    "message": "Join us on 23 December for lights, music and hot chocolate under the winter sky.",
+    "palette": "frost"
+  }
+}
