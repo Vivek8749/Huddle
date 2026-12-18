@@ -1,0 +1,40 @@
+"""Create or edit the event draft from one organizer chat message."""
+
+from __future__ import annotations
+
+import json
+
+from ..llm import StructuredLLM
+from ..prompts import ASSIST_SYSTEM
+from ..schemas import AssistRequest, AssistResult, ChatTurn
+
+# Only recent turns are sent: the current event JSON already captures earlier decisions,
+# and a short history keeps every call cheap.
+MAX_HISTORY_TURNS = 8
+
+
+def assist(llm: StructuredLLM, request: AssistRequest) -> AssistResult:
+    current = (
+        json.dumps(request.event.dump(), ensure_ascii=False, indent=1)
+        if request.event
+        else "none yet: this message starts a new event"
+    )
+    status = "published (guests can see it)" if request.is_published else "draft (not visible to guests yet)"
+    latest = (
+        f"Today's date: {request.today}\n"
+        f"Event status: {status}\n"
+        f"<current_event>\n{current}\n</current_event>\n"
+        f"<organizer_message>\n{request.message}\n</organizer_message>"
+    )
+    turns = [*request.history[-MAX_HISTORY_TURNS:], ChatTurn(role="user", text=latest)]
+    result = llm.generate(
+        task="assist",
+        system=ASSIST_SYSTEM,
+        turns=turns,
+        output=AssistResult,
+        context={"message": request.message, "event": request.event},
+    )
+    if request.event is None and result.event is None:
+        # A first message must produce a draft; anything else is a model mistake.
+        result.follow_ups = result.follow_ups or ["What's the event called, and when and where is it?"]
+    return result

@@ -1,0 +1,3 @@
+# Runtime dependencies packaged into the Lambda (boto3 is provided by the Lambda runtime).
+# The default provider (Amazon Nova via the Bedrock Converse API) needs nothing else.
+pydantic>=2.9,<3

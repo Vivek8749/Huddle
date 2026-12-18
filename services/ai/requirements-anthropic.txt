@@ -1,0 +1,3 @@
+# Only needed when BEDROCK_MODEL_ID starts with "anthropic." (Claude via Bedrock's Messages API).
+# scripts/deploy.sh adds it to the Lambda bundle automatically in that case.
+anthropic[bedrock]>=2.0,<3
