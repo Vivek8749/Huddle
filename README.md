@@ -91,13 +91,19 @@ npm run typecheck
 
 ## Deploy to AWS
 
-Requires the AWS CLI v2 and AWS SAM CLI, with credentials configured. The default region is `us-east-1`.
+Run `npm install` first. The local check uses Node.js 22+, Python 3 with pip, and AWS SAM CLI. It downloads Python dependencies, builds the app and Lambda packages, and validates the SAM template without AWS credentials.
+
+```bash
+npm run check:deploy
+```
+
+Deploying additionally requires AWS CLI v2 and configured AWS credentials. Set `MAIL_FROM` to an SES sender address. The default region is `us-east-1`.
 
 ```bash
 MAIL_FROM=you@example.com ALERT_EMAIL=you@example.com scripts/deploy.sh
 ```
 
-The script builds the three code bundles, deploys `infra/template.yaml`, uploads the web app and prints the site URL. Before the demo:
+The deployment script runs the same local preflight, deploys `infra/template.yaml`, uploads the web app and prints the site URL. Before the demo:
 
 1. Click the Amazon SES verification email sent to `MAIL_FROM`.
 2. While the account is in the SES sandbox, verify every inbox you will send to:

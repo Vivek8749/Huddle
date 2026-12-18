@@ -12,7 +12,8 @@
     "build": "npm run build -w services/api && npm run build -w apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present && npm run test:ai",
-    "test:ai": "cd services/ai && .venv/bin/python -m pytest -q"
+    "test:ai": "cd services/ai && .venv/bin/python -m pytest -q",
+    "check:deploy": "bash scripts/check-deploy.sh"
   },
   "engines": {
     "node": ">=22"

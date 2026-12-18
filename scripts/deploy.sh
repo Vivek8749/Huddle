@@ -19,18 +19,10 @@ STACK_NAME="${STACK_NAME:-huddle}"
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 MODEL_ID="${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}"
 
-for tool in aws sam node npm python3; do
-  command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
-done
+command -v aws >/dev/null || { echo "Missing required tool: aws" >&2; exit 1; }
 
-echo "▶ Building API and notifier (Node.js)"
-npm run build -w services/api
-
-echo "▶ Building AI service (Python)"
-BEDROCK_MODEL_ID="$MODEL_ID" bash scripts/build-ai.sh
-
-echo "▶ Building web app"
-npm run build -w apps/web
+echo "▶ Checking deployment artifacts"
+BEDROCK_MODEL_ID="$MODEL_ID" npm run check:deploy
 
 echo "▶ Deploying stack $STACK_NAME to $AWS_REGION"
 params=(
