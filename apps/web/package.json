@@ -11,7 +11,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
     "@huddle/contracts": "*",
+    "gsap": "^3.15.1",
     "lucide-react": "^1.94.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

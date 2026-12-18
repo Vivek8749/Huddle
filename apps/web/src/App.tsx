@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { ToastProvider } from './components/ui';
 import { AuthCallback } from './pages/AuthCallback';
@@ -5,19 +6,27 @@ import { AckPage } from './pages/guest/AckPage';
 import { GuestEventPage } from './pages/guest/GuestEventPage';
 import { InvitePage } from './pages/guest/InvitePage';
 import { OrgPortalPage } from './pages/guest/OrgPortalPage';
-import { Landing } from './pages/Landing';
 import { NotFound } from './pages/NotFound';
 import { Dashboard } from './pages/organizer/Dashboard';
 import { OrganizerLayout } from './pages/organizer/OrganizerLayout';
 import { OrgSettings } from './pages/organizer/org/OrgSettings';
 import { Studio } from './pages/organizer/studio/Studio';
 
+const Landing = lazy(() => import('./pages/Landing').then(({ Landing: Page }) => ({ default: Page })));
+
 export function App() {
   return (
     <ToastProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Landing />} />
+          <Route
+            path="/"
+            element={
+              <Suspense fallback={null}>
+                <Landing />
+              </Suspense>
+            }
+          />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/app" element={<OrganizerLayout />}>
             <Route index element={<Dashboard />} />

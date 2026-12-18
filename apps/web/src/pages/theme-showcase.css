@@ -1,0 +1,269 @@
+.theme-showcase {
+  --ts-plum: #32142f;
+  --ts-poppy: #fa461f;
+  position: relative;
+  z-index: 1;
+  background: #f5df91;
+  color: var(--ts-plum);
+}
+
+.ts-pin {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  overflow: hidden;
+  padding: 6svh 0;
+}
+
+.ts-rail {
+  display: flex;
+  width: max-content;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(34px, 5vw, 78px);
+  padding: 0 7vw 0 6vw;
+  will-change: transform;
+}
+
+.ts-heading {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 clamp(300px, 33vw, 460px);
+}
+
+.ts-kicker {
+  margin: 0 0 19px;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+}
+.ts-heading h2 {
+  margin: 0;
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: clamp(60px, 8vw, 116px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.ts-heading h2 span {
+  display: inline-block;
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+}
+.ts-heading h2 span::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -5%;
+  background: var(--ts-poppy);
+  content: '';
+  transform: rotate(-3deg);
+}
+.ts-intro {
+  max-width: 310px;
+  margin: 34px 0 0;
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.5;
+}
+.ts-track {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(24px, 3vw, 48px);
+  width: max-content;
+  padding: 1.5rem 0;
+}
+.ts-card {
+  width: clamp(290px, 46svh, 450px);
+  flex: 0 0 auto;
+  margin: 0;
+}
+.ts-card:nth-child(2) {
+  transform: translateY(18px) rotate(1.5deg);
+}
+.ts-card:nth-child(3) {
+  transform: translateY(-12px) rotate(-1deg);
+}
+.ts-poster {
+  position: relative;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 9%;
+  box-shadow: 0 18px 42px rgb(50 20 47 / 0.22);
+}
+.ts-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ts-poster::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+}
+.ts-poster-type,
+.ts-venue {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+.ts-poster-type h3 {
+  margin: 0;
+}
+.ts-poster-type p,
+.ts-venue {
+  font-size: clamp(9px, 0.75vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.ts-poster--night::before {
+  background: linear-gradient(180deg, rgb(7 19 57 / 0.35), transparent 43%, rgb(7 19 57 / 0.68));
+}
+.ts-poster--night {
+  color: #fff1d8;
+}
+.ts-poster--night h3 {
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: clamp(52px, 6.4vw, 94px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.ts-poster--editorial::before {
+  background: linear-gradient(180deg, rgb(50 35 25 / 0.05) 42%, rgb(50 35 25 / 0.66) 100%);
+}
+.ts-poster--editorial {
+  justify-content: flex-end;
+  color: #fff9ec;
+  text-shadow: 0 2px 20px rgb(55 35 24 / 0.45);
+}
+.ts-poster--editorial h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(48px, 5vw, 74px);
+  font-weight: 400;
+  line-height: 1;
+}
+.ts-poster--editorial h3 i {
+  font-weight: 400;
+}
+.ts-poster--summit::before {
+  background: linear-gradient(
+    180deg,
+    rgb(255 235 196 / 0.82) 0%,
+    rgb(255 235 196 / 0.77) 47%,
+    transparent 61%,
+    transparent 68%,
+    rgb(255 225 179 / 0.88) 100%
+  );
+}
+.ts-poster--summit {
+  color: #211b17;
+}
+.ts-poster--summit h3 {
+  font-family: 'DM Sans Variable', Arial, sans-serif;
+  font-size: clamp(58px, 7vw, 102px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.ts-poster--summit h3 span {
+  font-size: 0.7em;
+  letter-spacing: -0.02em;
+}
+.ts-caption {
+  display: flex;
+  justify-content: space-between;
+  margin: 16px 0 0;
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: clamp(21px, 2.2vw, 30px);
+}
+.ts-caption span {
+  align-self: center;
+  font:
+    800 9px 'DM Sans Variable',
+    Arial,
+    sans-serif;
+  letter-spacing: 0.13em;
+}
+.ts-swipe-hint {
+  display: none;
+}
+
+@media (min-width: 1320px) {
+  .ts-swipe-hint {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .ts-pin {
+    display: block;
+    min-height: auto;
+    overflow: visible;
+    padding: 68px 0 60px;
+  }
+  .ts-rail {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    transform: none !important;
+  }
+  .ts-heading {
+    padding: 0 7vw;
+  }
+  .ts-heading h2 {
+    font-size: clamp(60px, 16vw, 82px);
+  }
+  .ts-intro {
+    max-width: 290px;
+    margin-top: 20px;
+  }
+  .ts-track {
+    width: 100%;
+    gap: 22px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    padding: 34px 7vw 24px;
+    scrollbar-width: thin;
+  }
+  .ts-card {
+    width: min(76vw, 360px);
+  }
+  .ts-card,
+  .ts-card:nth-child(2),
+  .ts-card:nth-child(3) {
+    transform: none;
+    scroll-snap-align: center;
+  }
+  .ts-poster--night h3 {
+    font-size: clamp(52px, 14vw, 76px);
+  }
+  .ts-poster--editorial h3 {
+    font-size: clamp(52px, 13vw, 76px);
+  }
+  .ts-poster--summit h3 {
+    font-size: clamp(66px, 17vw, 94px);
+  }
+  .ts-poster-type p,
+  .ts-venue {
+    font-size: 10px;
+  }
+  .ts-swipe-hint {
+    display: block;
+    margin: 0 7vw;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+  }
+}
