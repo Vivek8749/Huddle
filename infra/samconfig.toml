@@ -1,0 +1,11 @@
+# Defaults for `sam deploy` (used by scripts/deploy.sh). Override per run with env vars there.
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "oncue"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+confirm_changeset = false
+fail_on_empty_changeset = false
+tags = "project=\"on-cue\" team=\"chmod-777\""
