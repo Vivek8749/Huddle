@@ -9,5 +9,7 @@ export default defineConfig({
     // Same-origin /api in development, like CloudFront routes /api/* to API Gateway in AWS.
     proxy: { '/api': 'http://127.0.0.1:8787', '/media': 'http://127.0.0.1:8787' },
   },
+  // `npm run preview` + VS Code port forwarding (dev tunnels) shares the app on a public HTTPS link.
+  preview: { port: 4173, allowedHosts: ['.devtunnels.ms'] },
   build: { sourcemap: true },
 });

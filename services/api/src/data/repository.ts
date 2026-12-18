@@ -133,6 +133,10 @@ export class Repository {
     return pointer ? this.getEvent(String(pointer.eventId)) : undefined;
   }
 
+  async listEventsByOwner(ownerId: string): Promise<EventRecord[]> {
+    return (await this.table.queryIndex(`OWNER#${ownerId}`)).map((i) => strip<EventRecord>(i)!).reverse();
+  }
+
   /** Newest first. */
   async listEventsByOrg(orgId: string): Promise<EventRecord[]> {
     const items = await this.table.queryIndex(`ORG#${orgId}`);
@@ -152,11 +156,10 @@ export class Repository {
   async deleteEvent(record: EventRecord): Promise<void> {
     const items = await this.table.query(eventPK(record.id));
     for (const item of items) await this.table.delete(item.PK, item.SK);
-    await this.table.delete(`SLUG#${record.slug}`, 'SLUG');
   }
 
   private eventItem(record: EventRecord): Item {
-    return { PK: eventPK(record.id), SK: 'META', GSI1PK: `ORG#${record.orgId}`, GSI1SK: record.createdAt, ...record };
+    return { PK: eventPK(record.id), SK: 'META', GSI1PK: record.orgId ? `ORG#${record.orgId}` : `OWNER#${record.ownerId}`, GSI1SK: record.createdAt, ...record };
   }
 
   // ── chat ──────────────────────────────────────────────────────────────────

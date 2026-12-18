@@ -100,15 +100,21 @@ npm run check:deploy
 Deploying additionally requires AWS CLI v2 and configured AWS credentials. Set `MAIL_FROM` to an SES sender address. The default region is `us-east-1`.
 
 ```bash
+# AI off: every feature works with offline drafts, and nothing is billed for Amazon Bedrock
 MAIL_FROM=you@example.com ALERT_EMAIL=you@example.com scripts/deploy.sh
+
+# AI on: drafts, change notices, page design and the guest assistant use Amazon Bedrock
+AI_PROVIDER=bedrock MAIL_FROM=you@example.com ALERT_EMAIL=you@example.com scripts/deploy.sh
 ```
+
+Re-running with a different `AI_PROVIDER` switches the AI on or off in place, with no data lost. With the AI off, the Lambda role is denied Bedrock access, and the app header shows "AI off · offline drafts".
 
 The deployment script runs the same local preflight, deploys `infra/template.yaml`, uploads the web app and prints the site URL. Before the demo:
 
 1. Click the Amazon SES verification email sent to `MAIL_FROM`.
 2. While the account is in the SES sandbox, verify every inbox you will send to:
    `aws sesv2 create-email-identity --email-identity guest@example.com`
-3. Check that Amazon Bedrock model access is enabled for **Amazon Nova 2 Lite** in the region.
+3. With `AI_PROVIDER=bedrock`, check that Amazon Bedrock model access is enabled for **Amazon Nova 2 Lite** in the region.
 
 To remove everything, run `scripts/destroy.sh`.
 

@@ -4,6 +4,7 @@ import type {
   AskTurn,
   AssistResponse,
   CreateOrganizationBody,
+  CreateEventBody,
   DesignResponse,
   MediaRegisterInput,
   MediaUploadInput,
@@ -56,6 +57,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) {
     const err = (data as { error?: { code: string; message: string } } | null)?.error;
     if (res.status === 503 && !err) throw new ApiError(503, 'unavailable', 'The service is busy. Try again in a moment.');
+    if (res.status === 401 && window.location.pathname.startsWith('/app') && window.location.pathname !== '/auth/login') {
+      window.location.assign(`/auth/login?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);
+    }
     throw new ApiError(res.status, err?.code ?? 'error', err?.message ?? `Request failed (${res.status})`);
   }
   return data as T;
@@ -72,7 +76,9 @@ export const api = {
 
   // organizer
   listEvents: () => request<{ events: EventSummary[] }>('GET', '/events').then((r) => r.events),
-  createEvent: (text: string) => request<AssistResponse>('POST', '/events', { text }),
+  createEvent: (text: string, scope: 'personal' | 'organization' = 'personal') =>
+    request<AssistResponse>('POST', '/events', { text, scope }),
+  createManualEvent: (body: CreateEventBody) => request<{ view: OrganizerEventView }>('POST', '/events', body),
   getEvent: (id: string) => request<OrganizerEventView>('GET', `/events/${enc(id)}`),
   deleteEvent: (id: string) => request<{ deleted: boolean }>('DELETE', `/events/${enc(id)}`),
   messages: (id: string) => request<{ messages: ChatMessage[] }>('GET', `/events/${enc(id)}/messages`).then((r) => r.messages),

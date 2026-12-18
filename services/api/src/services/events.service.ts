@@ -5,8 +5,11 @@ import {
   type EventRecord,
   type EventSummary,
   type OrganizerEventView,
+  CreateEventInput,
+  DEFAULT_SITE,
 } from '@huddle/contracts';
-import { StaleWriteError } from '../data/repository.js';
+import { DuplicateError, StaleWriteError } from '../data/repository.js';
+import { makeNamedSlug, makeSlug, newId } from '../domain/ids.js';
 import { eventPath } from '../domain/links.js';
 import { siteFor, toPublicMedia } from '../domain/media.js';
 import { ApiError, conflict, notFound, parseBody, tooMany } from '../http/errors.js';
@@ -23,19 +26,20 @@ export class EventsService {
   /** Load an event of the user's organization. Anyone else's events look like they don't exist. */
   async requireOwned(id: string, user: AuthUser): Promise<EventRecord> {
     const [record, membership] = await Promise.all([this.d.repo.getEvent(id), this.d.repo.getMembership(user.id)]);
-    if (!record || !membership || record.orgId !== membership.orgId) throw notFound('Event');
+    if (!record || (record.orgId ? record.orgId !== membership?.orgId : record.ownerId !== user.id)) throw notFound('Event');
     return record;
   }
 
   async list(user: AuthUser): Promise<EventSummary[]> {
     const membership = await this.d.repo.getMembership(user.id);
-    if (!membership) return [];
-    const records = await this.d.repo.listEventsByOrg(membership.orgId);
+    const records = [...(membership ? await this.d.repo.listEventsByOrg(membership.orgId) : []), ...await this.d.repo.listEventsByOwner(user.id)]
+      .sort((a,b) => b.createdAt.localeCompare(a.createdAt));
     return records.map((r) => {
       const details = r.draft ?? r.published;
       return {
         id: r.id,
         slug: r.slug,
+        orgSlug: r.orgSlug,
         title: details?.title ?? 'Untitled event',
         status: r.status,
         version: r.version,
@@ -44,6 +48,34 @@ export class EventsService {
         updatedAt: r.updatedAt,
       };
     });
+  }
+
+  async createNamed(user: AuthUser, body: unknown): Promise<OrganizerEventView> {
+    const input = parseBody(CreateEventInput, body);
+    const membership = await this.d.repo.getMembership(user.id);
+    if (input.scope === 'organization' && !membership) throw new ApiError(403, 'forbidden', 'Join an organization to create an organization event');
+    const owned = await this.d.repo.listEventsByOwner(user.id);
+    const team = membership ? await this.d.repo.listEventsByOrg(membership.orgId) : [];
+    if (new Set([...owned, ...team].map((e) => e.id)).size >= this.d.config.limits.eventsPerOwner) throw tooMany(`You can have up to ${this.d.config.limits.eventsPerOwner} events. Delete one to create another.`);
+    const venueId = input.venue ? 'venue' : undefined;
+    const details = EventDetailsSchema.parse({
+      title: input.title, tagline: '', description: input.description ?? '', startsAt: input.startsAt, endsAt: input.endsAt, timezone: input.timezone,
+      hostName: '', contactEmail: null, locations: venueId ? [{ id: venueId, name: input.venue, address: '', entrance: '', accessibility: [], indoor: false }] : [],
+      sessions: [], registration: { enabled: true, capacity: null, deadline: null }, guestNotes: [],
+      invitation: { palette: 'ember', headline: input.title.slice(0, 120), message: 'You’re invited! Join us and RSVP below.' },
+    });
+    const now = this.d.now().toISOString();
+    const record: EventRecord = { id: newId(), orgId: input.scope === 'organization' ? membership!.orgId : null,
+      orgSlug: input.scope === 'organization' ? (await this.d.repo.getOrganization(membership!.orgId))!.slug : null,
+      ownerId: user.id, slug: '', status: 'draft', version: 0, draft: details, published: null, lastUpdate: null,
+      createdAt: now, updatedAt: now, publishedAt: null, usage: { day: now.slice(0,10), aiCalls: 0 },
+      site: { ...DEFAULT_SITE, theme: 'poster', accent: '#ffa7c6' } };
+    for (let n = 0; n < 20; n++) {
+      record.slug = n === 0 ? makeNamedSlug(input.title) : makeSlug(input.title);
+      try { await this.d.repo.createEvent(record); break; }
+      catch (e) { if (!(e instanceof DuplicateError) || n === 19) throw e; }
+    }
+    return this.view(record);
   }
 
   async view(record: EventRecord): Promise<OrganizerEventView> {

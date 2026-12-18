@@ -6,10 +6,17 @@ import { OrgLogo, PalettePicker } from '../../../components/Brand';
 import { Badge, Button, ErrorNote, useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useOrg } from './context';
+import { OrgSetup } from './OrgSetup';
+
+export function OrganizationRoute() {
+  const { orgView, setOrgView } = useOrg();
+  return orgView.organization ? <OrgSettings /> : <OrgSetup onReady={setOrgView} />;
+}
 
 export function OrgSettings() {
   const { orgView, setOrgView } = useOrg();
   const org = orgView.organization;
+  if (!org) return null;
   const isOwner = orgView.role === 'owner';
   const toast = useToast();
   const [form, setForm] = useState<OrganizationBody & { palette: Palette }>({

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import type { Change } from './diff.js';
 import { type EventDetails, type Palette, PaletteSchema } from './event.js';
+import { localDateTime } from './event.js';
 import type { PublicMedia, SiteDesign } from './site.js';
 
 // ── Accessibility needs guests can flag at registration ────────────────────
@@ -51,9 +52,9 @@ export interface LastUpdate {
 export interface EventRecord {
   id: string;
   /** Organization the event belongs to; its portal lists the event. */
-  orgId: string;
+  orgId: string | null;
   /** Copied from the organization (portal slugs never change), so links need no extra lookup. */
-  orgSlug: string;
+  orgSlug: string | null;
   /** Organizer who created it. */
   ownerId: string;
   slug: string;
@@ -227,6 +228,55 @@ export interface AskResponse {
 
 export const SendMessageInput = z.object({ text: z.string().trim().min(1).max(4000) });
 
+export const CreateEventScopeSchema = z.enum(['personal', 'organization']);
+export type CreateEventScope = z.infer<typeof CreateEventScopeSchema>;
+
+const createEventDateTime = localDateTime.refine(isValidLocalDateTime, 'Enter a real local date and time');
+
+export const CreateEventInput = z.object({
+  title: z.string().trim().min(1).max(200),
+  startsAt: createEventDateTime,
+  endsAt: createEventDateTime,
+  timezone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((v) => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: v });
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+  venue: z.string().trim().max(200).optional(),
+  description: z.string().trim().max(4000).optional(),
+  scope: CreateEventScopeSchema.optional(),
+}).refine((v) => Date.parse(`${v.endsAt}:00Z`) > Date.parse(`${v.startsAt}:00Z`), {
+  message: 'End time must be after start time',
+  path: ['endsAt'],
+});
+export type CreateEventBody = z.input<typeof CreateEventInput>;
+
+export const CreateFromMessageInput = SendMessageInput.extend({ scope: CreateEventScopeSchema.optional() });
+
+function isValidLocalDateTime(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  if (year < 1 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59) return false;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, 0, 0);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 export const PublishInput = z.object({
   brief: BriefSchema.nullable(),
   notify: z.boolean(),
@@ -264,6 +314,7 @@ export type StaffInput = z.infer<typeof StaffInput>;
 export interface EventSummary {
   id: string;
   slug: string;
+  orgSlug: string | null;
   title: string;
   status: EventStatus;
   version: number;

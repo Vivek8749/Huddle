@@ -9,7 +9,6 @@ import { currentEmail, isSignedIn, signIn, signOut } from '../../lib/auth';
 import { api } from '../../lib/api';
 import { loadConfig } from '../../lib/config';
 import type { OrgContext } from './org/context';
-import { OrgSetup } from './org/OrgSetup';
 
 export function OrganizerLayout() {
   const [state, setState] = useState<'checking' | 'ready' | Error>('checking');
@@ -45,14 +44,14 @@ export function OrganizerLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[#32142f1a] bg-[#fff9ed]/95 text-[#32142f] shadow-sm backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Logo to="/app" />
             {org && (
               <Link
                 to="/app/organization"
-                className="hidden min-w-0 items-center gap-2 rounded-xl border-l border-slate-200 py-1 pr-2 pl-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex"
+                className="hidden min-w-0 items-center gap-2 rounded-xl border-l border-[#32142f22] py-1 pr-2 pl-3 text-sm font-semibold text-[#32142f] hover:bg-[#f6db782e] sm:flex"
                 title="Organization settings"
               >
                 <OrgLogo name={org.name} palette={org.palette} size="sm" />
@@ -76,8 +75,8 @@ export function OrganizerLayout() {
                 <Sparkles className="size-3" /> AI: {config.ai.provider}
               </Badge>
             )}
-            <span className="hidden text-sm text-slate-500 md:inline">
-              {config?.authMode === 'dev' ? 'Local dev organizer' : currentEmail()}
+              <span className="hidden max-w-48 truncate text-sm text-[#755e70] md:inline">
+              {currentEmail()}
             </span>
             <Button variant="ghost" size="sm" icon={<LogOut className="size-4" />} onClick={() => void signOut()}>
               Sign out
@@ -85,12 +84,8 @@ export function OrganizerLayout() {
           </div>
         </div>
       </header>
-      <main className="flex-1">
-        {org ? (
-          <Outlet context={{ orgView: { ...orgView, organization: org }, setOrgView } satisfies OrgContext} />
-        ) : (
-          <OrgSetup onReady={setOrgView} />
-        )}
+      <main className="flex-1 bg-[#fff2d9]">
+        <Outlet context={{ orgView, setOrgView } satisfies OrgContext} />
       </main>
     </div>
   );

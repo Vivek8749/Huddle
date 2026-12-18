@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { ToastProvider } from './components/ui';
 import { AuthCallback } from './pages/AuthCallback';
+import { SignInPage } from './pages/SignInPage';
 import { AckPage } from './pages/guest/AckPage';
 import { GuestEventPage } from './pages/guest/GuestEventPage';
 import { InvitePage } from './pages/guest/InvitePage';
@@ -9,7 +10,7 @@ import { OrgPortalPage } from './pages/guest/OrgPortalPage';
 import { NotFound } from './pages/NotFound';
 import { Dashboard } from './pages/organizer/Dashboard';
 import { OrganizerLayout } from './pages/organizer/OrganizerLayout';
-import { OrgSettings } from './pages/organizer/org/OrgSettings';
+import { OrganizationRoute } from './pages/organizer/org/OrgSettings';
 import { Studio } from './pages/organizer/studio/Studio';
 
 const Landing = lazy(() => import('./pages/Landing').then(({ Landing: Page }) => ({ default: Page })));
@@ -28,10 +29,11 @@ export function App() {
             }
           />
           <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/auth/login" element={<SignInPage />} />
           <Route path="/app" element={<OrganizerLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="events/:id" element={<Studio />} />
-            <Route path="organization" element={<OrgSettings />} />
+            <Route path="organization" element={<OrganizationRoute />} />
           </Route>
           <Route path="/e/:slug" element={<GuestEventPage />} />
           <Route path="/e/:slug/invite" element={<InvitePage />} />

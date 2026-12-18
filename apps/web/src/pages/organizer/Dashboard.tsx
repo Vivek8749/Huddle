@@ -1,143 +1,123 @@
 import { formatDateTime } from '@huddle/contracts';
-import { CalendarPlus, ChevronRight, Copy, ExternalLink, Send, Sparkles } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { ArrowRight, CalendarDays, Clock3, Link2, MapPin, Plus, Sparkles, TicketCheck } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { OrgLogo } from '../../components/Brand';
-import { Badge, Button, EmptyState, ErrorNote, Spinner, useToast } from '../../components/ui';
+import { Badge, Button, ErrorNote, Spinner } from '../../components/ui';
 import { api } from '../../lib/api';
+import { currentEmail } from '../../lib/auth';
+import { loadConfig } from '../../lib/config';
 import { timeAgo, useLoad } from '../../lib/hooks';
 import { useOrg } from './org/context';
+import './dashboard.css';
 
-const EXAMPLES = [
-  'Our campus winter festival, Frostlight 2026, is on 23 December from 4 to 10 PM on the Central Lawn. Opening ceremony at 4, food stalls all evening, Harmonix acapella at 7 on the open-air stage, and a lantern walk at 9:15. Student Center Hall B is the indoor backup: use the East entrance, it has a ramp and a lift. Up to 400 guests.',
-  'A 1-day developer meetup on 10 January, 10 AM to 5 PM at the Innovation Centre auditorium: keynote, two talk tracks, lunch, and lightning talks. 150 seats.',
-];
+function localInputDate(date: Date) {
+  const tzOffset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - tzOffset).toISOString().slice(0, 16);
+}
+
+function initialTimes() {
+  const start = new Date();
+  start.setDate(start.getDate() + 7);
+  start.setHours(18, 0, 0, 0);
+  const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+  return { startsAt: localInputDate(start), endsAt: localInputDate(end) };
+}
+
+const FROSTLIGHT = 'Our campus winter festival, Frostlight 2026, is on 23 December from 4 to 10 PM on the Central Lawn. Opening ceremony at 4, food stalls all evening, Harmonix acapella at 7 on the open-air stage, and a lantern walk at 9:15. Student Center Hall B is the indoor backup: use the East entrance, it has a ramp and a lift. Up to 400 guests.';
 
 export function Dashboard() {
   const navigate = useNavigate();
   const { orgView } = useOrg();
-  const org = orgView.organization;
-  const toast = useToast();
   const { data: events, error, loading, reload } = useLoad(() => api.listEvents(), []);
-  const [text, setText] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [startsAt, setStartsAt] = useState(initialTimes().startsAt);
+  const [endsAt, setEndsAt] = useState(initialTimes().endsAt);
+  const [venue, setVenue] = useState('');
+  const [description, setDescription] = useState('');
+  const [scope, setScope] = useState<'personal' | 'organization'>('personal');
+  const [busy, setBusy] = useState(false);
+  const [errorText, setErrorText] = useState('');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [showAi, setShowAi] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  useEffect(() => { void loadConfig().then((config) => setAiEnabled(Boolean(config.ai.provider) && !/offline|stub|AI off/i.test(config.ai.provider))); }, []);
 
-  async function create(e: FormEvent) {
-    e.preventDefault();
-    if (!text.trim()) return;
-    setCreating(true);
-    setCreateError(null);
+  async function createManual(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setErrorText('');
     try {
-      const res = await api.createEvent(text.trim());
+      const res = await api.createManualEvent({
+        title: title.trim(), startsAt, endsAt,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', venue: venue.trim() || undefined,
+        description: description.trim() || undefined, scope: orgView.organization ? scope : 'personal',
+      });
       navigate(`/app/events/${res.view.event.id}`);
     } catch (err) {
-      setCreateError((err as Error).message);
-      setCreating(false);
+      setErrorText((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  async function trySample() {
+    setBusy(true);
+    setErrorText('');
+    try {
+      const res = await api.createEvent(FROSTLIGHT, orgView.organization ? scope : 'personal');
+      navigate(`/app/events/${res.view.event.id}`);
+    } catch (err) {
+      setErrorText((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  async function createWithAi(event: FormEvent) {
+    event.preventDefault();
+    if (!aiPrompt.trim()) return;
+    setBusy(true);
+    setErrorText('');
+    try {
+      const res = await api.createEvent(aiPrompt.trim(), orgView.organization ? scope : 'personal');
+      navigate(`/app/events/${res.view.event.id}`);
+    } catch (err) {
+      setErrorText((err as Error).message);
+      setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <section className="card mb-6 flex flex-wrap items-center gap-4 p-4 sm:px-6">
-        <OrgLogo name={org.name} palette={org.palette} />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{org.name}</p>
-          <p className="truncate text-sm text-slate-500">
-            Public portal: <span className="font-medium text-slate-700">{orgView.portalUrl}</span>
-          </p>
+    <div className="huddle-dashboard">
+      <section className="hd-welcome">
+        <div className="hd-welcome-copy">
+          <p className="hd-eyebrow">YOUR HUDDLE · {currentEmail() ?? 'EVENT STUDIO'}</p>
+          <h1>Your events.</h1>
+          <p className="hd-welcome-note">Build the page, share the invite and keep guests in the loop.</p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={<Copy className="size-3.5" />}
-            onClick={() => void navigator.clipboard.writeText(orgView.portalUrl!).then(() => toast('Portal link copied', 'success'))}
-          >
-            Copy link
-          </Button>
-          <a href={orgView.portalUrl!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-            <ExternalLink className="size-3.5" /> Open
-          </a>
-          <Link to="/app/organization" className="inline-flex items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-            Settings
-          </Link>
-        </div>
-      </section>
-      <section className="card overflow-hidden">
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 px-6 py-6 text-white sm:px-8">
-          <p className="flex items-center gap-2 text-sm font-semibold text-cue-400">
-            <Sparkles className="size-4" /> New event
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold">What are you organizing?</h1>
-          <p className="mt-1 text-sm text-slate-300">Describe it like you would to a friend. The assistant drafts the page; you review before anything goes live.</p>
-        </div>
-        <form onSubmit={create} className="space-y-3 p-6 sm:p-8">
-          <label htmlFor="describe" className="sr-only">
-            Describe your event
-          </label>
-          <textarea
-            id="describe"
-            className="input min-h-32 text-base"
-            placeholder="e.g. Our campus winter festival is on 23 December, 4–10 PM on the Central Lawn…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void create(e);
-            }}
-            disabled={creating}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((example, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600 hover:border-cue-400 hover:bg-cue-50"
-                  onClick={() => setText(example)}
-                  disabled={creating}
-                >
-                  {i === 0 ? 'Try: winter festival' : 'Try: dev meetup'}
-                </button>
-              ))}
-            </div>
-            <Button type="submit" variant="cue" busy={creating} disabled={!text.trim()} icon={<Send className="size-4" />}>
-              {creating ? 'Drafting your page…' : 'Draft my event'}
-            </Button>
-          </div>
-          {createError && <ErrorNote error={createError} />}
-        </form>
+        <div className="hd-poster" aria-hidden="true"><img src="/landing/ticket.webp" alt="" /></div>
+        <div className="hd-quicklinks"><a href="#my-events"><CalendarDays /> {events?.length ?? 0} events <ArrowRight /></a>{orgView.organization && <Link to="/app/organization">{orgView.organization.name} <ArrowRight /></Link>}</div>
       </section>
 
-      <section className="mt-10">
-        <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate-500 uppercase">{org.name} events</h2>
-        {loading ? (
-          <Spinner />
-        ) : error ? (
-          <ErrorNote error={error} onRetry={() => void reload()} />
-        ) : !events?.length ? (
-          <EmptyState icon={<CalendarPlus className="size-6" />} title="No events yet">
-            Describe your first event above.
-          </EmptyState>
-        ) : (
-          <ul className="card divide-y divide-slate-100">
-            {events.map((e) => (
-              <li key={e.id}>
-                <Link to={`/app/events/${e.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{e.title}</p>
-                    <p className="text-sm text-slate-500">
-                      {e.startsAt ? formatDateTime(e.startsAt) : 'No date yet'} · edited {timeAgo(e.updatedAt)}
-                    </p>
-                  </div>
-                  {e.hasUnpublishedChanges && e.status === 'published' && <Badge tone="amber">Unpublished changes</Badge>}
-                  <Badge tone={e.status === 'published' ? 'green' : 'slate'}>{e.status === 'published' ? `Live · v${e.version}` : 'Draft'}</Badge>
-                  <ChevronRight className="size-4 text-slate-400" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+      <section className="hd-create" aria-labelledby="hd-create-title">
+        <header><div><p className="hd-eyebrow">START WITH THE DETAILS</p><h2 id="hd-create-title">Create an event</h2></div><span className="hd-sticker"><Plus aria-hidden="true" /> NEW PLAN</span></header>
+        <form onSubmit={createManual}>
+          <div className="hd-title-field"><label htmlFor="event-title">What are you calling it?</label><input id="event-title" required maxLength={200} placeholder="e.g. Frostlight Festival" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+          <div className="hd-form-grid">
+            <div><label htmlFor="event-start">Starts</label><input id="event-start" type="datetime-local" required value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></div>
+            <div><label htmlFor="event-end">Ends</label><input id="event-end" type="datetime-local" required value={endsAt} onChange={(e) => setEndsAt(e.target.value)} /></div>
+            <div className="hd-venue"><label htmlFor="event-venue">Where? <span>OPTIONAL</span></label><input id="event-venue" maxLength={200} placeholder="Venue or address" value={venue} onChange={(e) => setVenue(e.target.value)} /></div>
+            <div className="hd-description"><label htmlFor="event-description">A few more details <span>OPTIONAL</span></label><textarea id="event-description" maxLength={4000} rows={2} placeholder="A note for your guests…" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          </div>
+          {orgView.organization && <fieldset className="hd-scope"><legend>Where should it live?</legend><label><input type="radio" checked={scope === 'personal'} onChange={() => setScope('personal')} /> My events</label><label><input type="radio" checked={scope === 'organization'} onChange={() => setScope('organization')} /> {orgView.organization.name}</label></fieldset>}
+          <div className="hd-create-actions"><p><Clock3 /> You’ll review the guest page before publishing.</p><Button type="submit" variant="cue" busy={busy} disabled={!title.trim() || !startsAt || !endsAt}>Create event <ArrowRight className="size-4" /></Button></div>
+          {errorText && <ErrorNote error={errorText} />}
+        </form>
+        <div className="hd-alternates"><button type="button" onClick={() => void trySample()} disabled={busy}><TicketCheck /> <span><b>Try the Frostlight sample</b><small>Explore a ready-made festival draft</small></span><ArrowRight /></button>{aiEnabled && <button type="button" onClick={() => setShowAi((value) => !value)} disabled={busy}><Sparkles /> <span><b>Get AI help</b><small>Describe your event in your own words</small></span><ArrowRight /></button>}</div>
+        {showAi && <form className="hd-ai-form" onSubmit={createWithAi}><label htmlFor="ai-event-prompt">Describe your event for the assistant</label><textarea id="ai-event-prompt" rows={3} maxLength={4000} value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} placeholder="Tell us the date, venue, schedule and anything guests should know…" /><Button type="submit" variant="cue" busy={busy} disabled={!aiPrompt.trim()}>Draft with AI <Sparkles className="size-4" /></Button></form>}
+      </section>
+
+      <section className="hd-events" id="my-events" aria-labelledby="hd-events-title">
+        <div className="hd-events-heading"><div><p className="hd-eyebrow">YOUR PLANS, ALL TOGETHER</p><h2 id="hd-events-title">My events <span>{events?.length ?? 0}</span></h2></div><MapPin aria-hidden="true" /></div>
+        {loading ? <Spinner /> : error ? <ErrorNote error={error} onRetry={() => void reload()} /> : !events?.length ? <div className="hd-empty"><span>✳</span><div><h3>Your next great plan starts here.</h3><p>Create an event above and your dashboard will keep it close.</p></div></div> : <ul className="hd-event-list">{events.map((event) => <li key={event.id} className="hd-event-item"><Link to={`/app/events/${event.id}`} className="hd-event-row"><span className="hd-event-icon"><CalendarDays /></span><span className="hd-event-info"><b>{event.title}</b><small>{event.startsAt ? formatDateTime(event.startsAt) : 'Date to be confirmed'} · updated {timeAgo(event.updatedAt)}</small></span>{event.hasUnpublishedChanges && event.status === 'published' && <Badge tone="amber">Changes to publish</Badge>}<Badge tone={event.status === 'published' ? 'green' : 'slate'}>{event.status === 'published' ? 'Live' : 'Draft'}</Badge><ArrowRight className="hd-row-arrow" /></Link>{event.status === 'published' && <Link className="hd-share-link" to={`/app/events/${event.id}?share=1`}><Link2 /> Share guest link</Link>}</li>)}</ul>}
       </section>
     </div>
   );

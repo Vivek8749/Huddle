@@ -19,14 +19,21 @@ Parameters:
     AllowedValues: ['true', 'false']
     Default: 'true'
     Description: Create the SES email identity for MailFrom (AWS emails a verification link). Use 'false' if it already exists.
+  AiProvider:
+    Type: String
+    AllowedValues: [stub, bedrock]
+    Default: stub
+    Description: >-
+      'stub' runs every feature without Amazon Bedrock (deterministic offline drafts, no model charges).
+      'bedrock' uses the model in ModelId. Switch any time by redeploying.
   ModelId:
     Type: String
     Default: us.amazon.nova-2-lite-v1:0
-    Description: Amazon Bedrock model or inference profile used by the AI service.
+    Description: Amazon Bedrock model or inference profile used when AiProvider is 'bedrock'.
   AiProviderLabel:
     Type: String
-    Default: Amazon Bedrock · Nova 2 Lite
-    Description: Shown to organizers in the app header.
+    Default: ''
+    Description: Optional. Shown to organizers in the app header. Defaults to a label that matches AiProvider.
   PollyVoice:
     Type: String
     Default: Kajal
@@ -54,6 +61,8 @@ Parameters:
 
 Conditions:
   CreateIdentity: !Equals [!Ref CreateSenderIdentity, 'true']
+  UseBedrock: !Equals [!Ref AiProvider, bedrock]
+  HasAiLabel: !Not [!Equals [!Ref AiProviderLabel, '']]
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
 
 Globals:
@@ -130,24 +139,31 @@ Resources:
   AiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Description: Drafts event pages, change notices and invitation copy with Amazon Bedrock.
+      Description: Drafts event pages, change notices and invitation copy (Amazon Bedrock, or offline drafts).
       CodeUri: ../build/ai
       Handler: lambda_handler.handler
       Runtime: python3.13
       Timeout: 28
       Environment:
         Variables:
-          AI_PROVIDER: bedrock
+          AI_PROVIDER: !Ref AiProvider
           BEDROCK_MODEL_ID: !Ref ModelId
           BEDROCK_REGION: !Ref AWS::Region
       LoggingConfig: { LogGroup: !Ref AiLogGroup }
       Policies:
-        - Statement:
-            - Effect: Allow
-              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
-              Resource:
-                - arn:aws:bedrock:*::foundation-model/*
-                - !Sub 'arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*'
+        # Bedrock access only when the AI is switched on.
+        - !If
+          - UseBedrock
+          - Statement:
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+                Resource:
+                  - arn:aws:bedrock:*::foundation-model/*
+                  - !Sub 'arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*'
+          - Statement:
+              - Effect: Deny
+                Action: bedrock:*
+                Resource: '*'
 
   # ───────────────────────── API (Node.js) ─────────────────────────
   ApiFunction:
@@ -166,7 +182,10 @@ Resources:
           COGNITO_CLIENT_ID: !Ref UserPoolClient
           TABLE_NAME: !Ref Table
           AI_FUNCTION_NAME: !Ref AiFunction
-          AI_PROVIDER_LABEL: !Ref AiProviderLabel
+          AI_PROVIDER_LABEL: !If
+            - HasAiLabel
+            - !Ref AiProviderLabel
+            - !If [UseBedrock, Amazon Bedrock · Nova 2 Lite, AI off · offline drafts]
           MAIL_FROM: !Ref MailFrom
           EVENT_BUS_NAME: !Ref EventBus
           SPEECH: polly

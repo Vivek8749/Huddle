@@ -34,8 +34,8 @@ export class AssistantService {
 
   /** First message of a new event: the assistant drafts it, then we create the record. */
   async createFromMessage(user: AuthUser, text: string): Promise<AssistResponse> {
-    const { org } = await this.orgs.requireMembership(user);
-    const existing = await this.d.repo.listEventsByOrg(org.id);
+    const membership = await this.d.repo.getMembership(user.id);
+    const existing = membership ? await this.d.repo.listEventsByOrg(membership.orgId) : await this.d.repo.listEventsByOwner(user.id);
     if (existing.length >= this.d.config.limits.eventsPerOwner) {
       throw tooMany(`An organization can have up to ${this.d.config.limits.eventsPerOwner} events. Delete one to create another.`);
     }
@@ -55,8 +55,8 @@ export class AssistantService {
     const now = this.d.now().toISOString();
     const record: EventRecord = {
       id: newId(),
-      orgId: org.id,
-      orgSlug: org.slug,
+      orgId: membership?.orgId ?? null,
+      orgSlug: membership ? (await this.d.repo.getOrganization(membership.orgId))?.slug ?? null : null,
       ownerId: user.id,
       slug: makeSlug(draft.title),
       status: 'draft',

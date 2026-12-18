@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Build and deploy Huddle to AWS with AWS SAM, then upload the web app.
 #
-#   MAIL_FROM=you@example.com scripts/deploy.sh
+#   MAIL_FROM=you@example.com scripts/deploy.sh                      # AI off (no Bedrock charges)
+#   AI_PROVIDER=bedrock MAIL_FROM=you@example.com scripts/deploy.sh  # AI on (Amazon Bedrock)
 #
 # Optional environment:
+#   AI_PROVIDER=stub|bedrock          default stub: every feature works with offline drafts
 #   ALERT_EMAIL=you@example.com       AWS Budgets alert when spend passes 50% of BUDGET_USD
 #   BUDGET_USD=10
 #   BEDROCK_MODEL_ID=...              default us.amazon.nova-2-lite-v1:0 (cheap, AWS first-party)
@@ -18,21 +20,23 @@ cd "$(dirname "$0")/.."
 STACK_NAME="${STACK_NAME:-huddle}"
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 MODEL_ID="${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}"
+AI_PROVIDER="${AI_PROVIDER:-stub}"
+[[ "$AI_PROVIDER" == stub || "$AI_PROVIDER" == bedrock ]] || { echo "AI_PROVIDER must be 'stub' or 'bedrock'" >&2; exit 1; }
 
 command -v aws >/dev/null || { echo "Missing required tool: aws" >&2; exit 1; }
 
 echo "▶ Checking deployment artifacts"
 BEDROCK_MODEL_ID="$MODEL_ID" npm run check:deploy
 
-echo "▶ Deploying stack $STACK_NAME to $AWS_REGION"
+echo "▶ Deploying stack $STACK_NAME to $AWS_REGION (AI: $AI_PROVIDER)"
 params=(
   "MailFrom=$MAIL_FROM"
+  "AiProvider=$AI_PROVIDER"
   "ModelId=$MODEL_ID"
   "CreateSenderIdentity=${CREATE_SENDER_IDENTITY:-true}"
   "MonthlyBudgetUsd=${BUDGET_USD:-10}"
 )
 [[ -n "${ALERT_EMAIL:-}" ]] && params+=("AlertEmail=$ALERT_EMAIL")
-# The app header shows the template's AiProviderLabel; change it there if you switch models.
 sam deploy \
   --template-file infra/template.yaml \
   --config-file "$PWD/infra/samconfig.toml" \
@@ -68,3 +72,9 @@ Before the demo:
     test guest/crew inbox:  aws sesv2 create-email-identity --email-identity guest@example.com
   • Organizers sign up from the site's "Sign in" button (Amazon Cognito).
 EOF
+if [[ "$AI_PROVIDER" == stub ]]; then
+  cat <<EOF
+  • The AI is off: drafts are offline examples and nothing is billed for Amazon Bedrock.
+    To switch it on later:  AI_PROVIDER=bedrock MAIL_FROM=$MAIL_FROM scripts/deploy.sh
+EOF
+fi

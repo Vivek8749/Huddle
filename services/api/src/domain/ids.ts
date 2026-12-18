@@ -19,6 +19,12 @@ export function makeSlug(title: string): string {
   return `${base || 'event'}-${suffix}`;
 }
 
+export function makeNamedSlug(title: string, suffix = ''): string {
+  const base = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '') || 'event';
+  return `${base}${suffix}`;
+}
+
 const JOIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I lookalikes
 
 /** Code teammates type to join an organization, e.g. "K7QM2XPA". */

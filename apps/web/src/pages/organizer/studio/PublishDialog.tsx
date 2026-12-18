@@ -3,6 +3,7 @@ import { AlertTriangle, Bell, CheckCircle2, Mail, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge, Button, ErrorNote, Modal, Spinner } from '../../../components/ui';
 import { api } from '../../../lib/api';
+import { absolute, eventPath } from '../../../lib/links';
 
 /**
  * Review before publishing. For updates: the code-computed list of changes, the AI-drafted
@@ -39,7 +40,10 @@ export function PublishDialog({
     setError(null);
     try {
       const shouldNotify = !preview!.firstPublish && notify;
-      onPublished(await api.publish(id, { brief, notify: shouldNotify }), shouldNotify && (preview!.audience.guests + preview!.audience.staff > 0));
+      onPublished(
+        await api.publish(id, { brief, notify: shouldNotify }),
+        shouldNotify && preview!.audience.guests + preview!.audience.staff > 0,
+      );
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -47,10 +51,15 @@ export function PublishDialog({
   }
 
   const title = preview?.firstPublish ? 'Publish your event page' : 'Review update before publishing';
+  const eventUrl = absolute(eventPath(view.event.slug, view.event.orgSlug));
 
   return (
     <Modal title={title} onClose={onClose} wide>
-      {!preview && !error && <Spinner label={view.event.version > 0 ? 'Comparing versions and drafting the notice…' : 'Checking your draft…'} />}
+      {!preview && !error && (
+        <Spinner
+          label={view.event.version > 0 ? 'Comparing versions and drafting the notice…' : 'Checking your draft…'}
+        />
+      )}
       {error && <ErrorNote error={error} />}
       {preview && (
         <div className="space-y-6">
@@ -62,8 +71,8 @@ export function PublishDialog({
             <div className="flex gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
               <CheckCircle2 className="size-5 shrink-0" />
               <p>
-                Your page goes live at <strong className="break-all">{view.guestUrl}</strong>. That link stays the same forever: when you
-                change something later, guests see it there and registered guests get a notice.
+                Your page goes live at <strong className="break-all">{eventUrl}</strong>. That link stays the same
+                forever: when you change something later, guests see it there and registered guests get a notice.
               </p>
             </div>
           ) : (
@@ -73,7 +82,11 @@ export function PublishDialog({
                 <ul className="space-y-2">
                   {preview.changes.map((c, i) => (
                     <li key={i} className="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm">
-                      {c.critical ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-cue-600" /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-slate-400" />}
+                      {c.critical ? (
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-cue-600" />
+                      ) : (
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-slate-400" />
+                      )}
                       <span className="flex-1">{c.text}</span>
                       {c.critical && <Badge tone="amber">Time / place</Badge>}
                     </li>
@@ -86,13 +99,28 @@ export function PublishDialog({
                   <h3 className="label flex items-center gap-1.5">
                     <Mail className="size-3.5" /> Notice (drafted by AI, edit freely)
                   </h3>
-                  <input className="input font-semibold" value={brief.headline} onChange={(e) => setBrief({ ...brief, headline: e.target.value })} aria-label="Headline" />
-                  <textarea className="input min-h-24" value={brief.guestMessage} onChange={(e) => setBrief({ ...brief, guestMessage: e.target.value })} aria-label="Message to guests" />
+                  <input
+                    className="input font-semibold"
+                    value={brief.headline}
+                    onChange={(e) => setBrief({ ...brief, headline: e.target.value })}
+                    aria-label="Headline"
+                  />
+                  <textarea
+                    className="input min-h-24"
+                    value={brief.guestMessage}
+                    onChange={(e) => setBrief({ ...brief, guestMessage: e.target.value })}
+                    aria-label="Message to guests"
+                  />
                   <div>
                     <label className="label" htmlFor="access-note">
                       Accessibility note (sent to guests who asked for access support)
                     </label>
-                    <textarea id="access-note" className="input min-h-16" value={brief.accessibilityNote} onChange={(e) => setBrief({ ...brief, accessibilityNote: e.target.value })} />
+                    <textarea
+                      id="access-note"
+                      className="input min-h-16"
+                      value={brief.accessibilityNote}
+                      onChange={(e) => setBrief({ ...brief, accessibilityNote: e.target.value })}
+                    />
                   </div>
                   {brief.staffInstructions.length > 0 && (
                     <div className="space-y-2">
@@ -107,7 +135,9 @@ export function PublishDialog({
                             onChange={(e) =>
                               setBrief({
                                 ...brief,
-                                staffInstructions: brief.staffInstructions.map((x, j) => (j === i ? { ...x, instruction: e.target.value } : x)),
+                                staffInstructions: brief.staffInstructions.map((x, j) =>
+                                  j === i ? { ...x, instruction: e.target.value } : x,
+                                ),
                               })
                             }
                           />
@@ -120,23 +150,33 @@ export function PublishDialog({
 
               <section className="rounded-xl bg-slate-50 p-4">
                 <label className="flex items-start gap-3">
-                  <input type="checkbox" className="mt-1 size-4 accent-amber-500" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-amber-500"
+                    checked={notify}
+                    onChange={(e) => setNotify(e.target.checked)}
+                  />
                   <span className="text-sm">
                     <span className="flex items-center gap-1.5 font-semibold">
                       <Bell className="size-4" /> Notify people now
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-600">
                       <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5" /> {preview.audience.guests} registered guest{preview.audience.guests === 1 ? '' : 's'}
+                        <Users className="size-3.5" /> {preview.audience.guests} registered guest
+                        {preview.audience.guests === 1 ? '' : 's'}
                       </span>
-                      <span>· {preview.audience.staff} crew member{preview.audience.staff === 1 ? '' : 's'}</span>
+                      <span>
+                        · {preview.audience.staff} crew member{preview.audience.staff === 1 ? '' : 's'}
+                      </span>
                       {Object.entries(preview.audience.accessibilityNeeds).map(([need, n]) => (
                         <Badge key={need} tone="blue">
                           {n} · {NEEDS[need as Need]}
                         </Badge>
                       ))}
                     </span>
-                    <span className="mt-1 block text-xs text-slate-500">Everyone gets a “Got it” link so you can see who has read it.</span>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      Everyone gets a “Got it” link so you can see who has read it.
+                    </span>
                   </span>
                 </label>
               </section>
@@ -147,7 +187,12 @@ export function PublishDialog({
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="cue" busy={busy} disabled={preview.validationErrors.length > 0} onClick={() => void publish()}>
+            <Button
+              variant="cue"
+              busy={busy}
+              disabled={preview.validationErrors.length > 0}
+              onClick={() => void publish()}
+            >
               {preview.firstPublish ? 'Publish page' : notify ? 'Publish & notify' : 'Publish silently'}
             </Button>
           </div>

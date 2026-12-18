@@ -11,5 +11,9 @@ export function AuthCallback() {
       .then((to) => navigate(to, { replace: true }))
       .catch((err: Error) => setError(err.message));
   }, [navigate]);
-  return <div className="mx-auto max-w-md p-8">{error ? <ErrorNote error={error} /> : <Spinner label="Signing you in…" />}</div>;
+  return (
+    <div className="mx-auto max-w-md p-8">
+      {error ? <ErrorNote error={error} /> : <Spinner label="Signing you in…" />}
+    </div>
+  );
 }

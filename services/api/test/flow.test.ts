@@ -267,10 +267,26 @@ describe('organizer → guest → live change flow', () => {
 });
 
 describe('organizations and their public portals', () => {
-  it('needs an organization before creating events', async () => {
+  it('creates personal events without an organization', async () => {
     const res = await call('POST', '/api/events', { text: 'Plan it' }, stranger);
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('org_required');
+    expect(res.status).toBe(201);
+    expect(res.body.view.event.orgId).toBeNull();
+    expect(res.body.view.guestUrl).toMatch(/^https:\/\/huddle.test\/e\//);
+  });
+
+  it('keeps personal links private to their organizer and reserved after deletion', async () => {
+    const body = { title: 'Students Activity Council', startsAt: '2027-01-02T10:00', endsAt: '2027-01-02T11:00', timezone: 'Asia/Kolkata' };
+    const first = await call('POST', '/api/events', body, stranger);
+    const second = await call('POST', '/api/events', body, teammate);
+    expect(first.body.view.event.slug).toBe('students-activity-council');
+    expect(second.body.view.event.slug).not.toBe(first.body.view.event.slug);
+    expect(first.body.view.event.status).toBe('draft');
+    expect((await call('GET', '/api/events', undefined, teammate)).body.events.some((e: any) => e.id === first.body.view.event.id)).toBe(false);
+    expect((await call('GET', `/api/events/${first.body.view.event.id}`, undefined, teammate)).status).toBe(404);
+    const slug = first.body.view.event.slug;
+    await call('DELETE', `/api/events/${first.body.view.event.id}`, undefined, stranger);
+    const third = await call('POST', '/api/events', body, teammate);
+    expect(third.body.view.event.slug).not.toBe(slug);
   });
 
   it('keeps portal addresses unique and away from app routes', async () => {

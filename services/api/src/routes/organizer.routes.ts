@@ -1,5 +1,5 @@
 /** Organizer endpoints. In AWS these sit behind the Cognito JWT authorizer. */
-import { InvitationInput, PublishInput, SendInvitationsInput, SendMessageInput } from '@huddle/contracts';
+import { CreateEventInput, InvitationInput, PublishInput, SendInvitationsInput, SendMessageInput } from '@huddle/contracts';
 import type { Services } from '../container.js';
 import { parseBody } from '../http/errors.js';
 import type { Router } from '../http/router.js';
@@ -19,6 +19,9 @@ export function registerOrganizerRoutes(router: Router, s: Services): void {
 
     .add('GET', '/api/events', async (req) => json(200, { events: await s.events.list(req.user!) }), auth)
     .add('POST', '/api/events', async (req) => {
+      if (req.body && typeof req.body === 'object' && 'title' in req.body) {
+        return json(201, { view: await s.events.createNamed(req.user!, req.body) });
+      }
       const { text } = parseBody(SendMessageInput, req.body);
       return json(201, await s.assistant.createFromMessage(req.user!, text));
     }, auth)

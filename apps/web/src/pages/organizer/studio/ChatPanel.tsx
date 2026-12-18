@@ -4,11 +4,8 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button, cx } from '../../../components/ui';
 import { api } from '../../../lib/api';
 
-const SUGGESTIONS_LIVE = [
-  'It’s too cold. Move the acapella performance indoors to Student Center Hall B, same time.',
-  'Push the lantern walk 15 minutes later.',
-];
-const SUGGESTIONS_DRAFT = ['Add a note that lanterns are free at the Library entrance.', 'Close registration at noon on the day.'];
+const SUGGESTIONS_LIVE = ['Move the start time 30 minutes later.', 'Add a note about parking and accessibility.'];
+const SUGGESTIONS_DRAFT = ['Add a welcome note for guests.', 'Close registration at noon on the day.'];
 
 export function ChatPanel({
   eventId,
@@ -104,7 +101,9 @@ export function ChatPanel({
             id="chat-input"
             rows={2}
             className="input resize-none"
-            placeholder={isPublished ? 'e.g. Move the 7 PM performance indoors…' : 'e.g. Add a hot chocolate stall at 5 PM…'}
+            placeholder={
+              isPublished ? 'e.g. Move the 7 PM performance indoors…' : 'e.g. Add a hot chocolate stall at 5 PM…'
+            }
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -115,7 +114,13 @@ export function ChatPanel({
             }}
             disabled={!!pending}
           />
-          <Button type="submit" variant="primary" disabled={!text.trim() || !!pending} aria-label="Send" icon={<Send className="size-4" />} />
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!text.trim() || !!pending}
+            aria-label="Send"
+            icon={<Send className="size-4" />}
+          />
         </div>
       </form>
     </div>
@@ -129,7 +134,11 @@ function Bubble({ message: m }: { message: ChatMessage }) {
       <div
         className={cx(
           'max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
-          mine ? 'rounded-br-md bg-slate-900 text-white' : m.error ? 'rounded-bl-md bg-rose-50 text-rose-900 ring-1 ring-rose-200' : 'rounded-bl-md bg-slate-100 text-slate-800',
+          mine
+            ? 'rounded-br-md bg-slate-900 text-white'
+            : m.error
+              ? 'rounded-bl-md bg-rose-50 text-rose-900 ring-1 ring-rose-200'
+              : 'rounded-bl-md bg-slate-100 text-slate-800',
         )}
       >
         {m.error && <AlertTriangle className="mr-1 mb-0.5 inline size-4" />}
