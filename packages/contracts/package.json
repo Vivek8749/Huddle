@@ -1,0 +1,22 @@
+{
+  "name": "@oncue/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared schemas, types and pure helpers for the ON Cue API and web app.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "@types/node": "^26.6.12"
+  }
+}
