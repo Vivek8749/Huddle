@@ -2,7 +2,7 @@
  * An organization's public portal, like a company's careers site: every published event
  * in one branded place, with search and a helper assistant that knows all of them.
  */
-import { type EventCard, formatRange, PALETTE_COLORS, type PublicOrgView } from '@oncue/contracts';
+import { type EventCard, formatRange, PALETTE_COLORS, type PublicOrgView } from '@huddle/contracts';
 import { Bell, CalendarDays, ChevronRight, Globe, Mail, MapPin, MessageCircleQuestion, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -94,7 +94,7 @@ export function OrgPortalPage() {
       <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
         {org.name} events · Powered by{' '}
         <Link to="/" className="font-semibold text-slate-700">
-          ON Cue
+          Huddle
         </Link>
       </footer>
 

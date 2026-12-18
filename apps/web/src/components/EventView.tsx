@@ -1,5 +1,5 @@
 /** Event page content, shared by the organizer's preview and the public guest page. */
-import { type EventDetails, formatDate, formatRange, formatTime, type Location, PALETTE_COLORS, type SiteSection } from '@oncue/contracts';
+import { type EventDetails, formatDate, formatRange, formatTime, type Location, PALETTE_COLORS, type SiteSection } from '@huddle/contracts';
 import { Accessibility, CalendarDays, DoorOpen, Info, MapPin, Snowflake, Sun, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from './ui';

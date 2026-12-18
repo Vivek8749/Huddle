@@ -41,7 +41,7 @@ createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 }).listen(port, () => {
-  console.log(`ON Cue API on http://localhost:${port}`);
+  console.log(`Huddle API on http://localhost:${port}`);
   console.log(`  data: ${config.table.kind === 'file' ? config.table.path : config.table.name}`);
   console.log(`  ai:   ${config.ai.kind === 'http' ? config.ai.url : config.ai.functionName}`);
   console.log(`  mail: ${config.mail.kind === 'outbox' ? config.mail.dir : 'Amazon SES'}`);

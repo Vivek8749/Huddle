@@ -140,7 +140,7 @@ export interface Delivery {
 /** Portal slugs that would clash with the app's own routes. */
 export const RESERVED_ORG_SLUGS = [
   'app', 'auth', 'api', 'e', 'ack', 'o', 'assets', 'admin', 'login', 'logout', 'signup', 'sign-in',
-  'about', 'help', 'support', 'pricing', 'docs', 'static', 'public', 'www', 'oncue', 'settings',
+  'about', 'help', 'support', 'pricing', 'docs', 'static', 'public', 'www', 'huddle', 'settings',
 ] as const;
 
 export const OrgSlugSchema = z

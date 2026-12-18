@@ -1,9 +1,9 @@
 {
-  "name": "@oncue/api",
+  "name": "@huddle/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ON Cue REST API and notifier (Node.js on AWS Lambda).",
+  "description": "Huddle REST API and notifier (Node.js on AWS Lambda).",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/local/server.ts",
     "build": "node build.mjs",
@@ -20,7 +20,7 @@
     "@aws-sdk/client-sesv2": "^3.1193.0",
     "@aws-sdk/lib-dynamodb": "^3.1193.0",
     "@aws-sdk/s3-request-presigner": "^3.1193.0",
-    "@oncue/contracts": "*",
+    "@huddle/contracts": "*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

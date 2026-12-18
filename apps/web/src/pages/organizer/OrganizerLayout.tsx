@@ -1,4 +1,4 @@
-import type { ClientConfig, OrganizerOrgView } from '@oncue/contracts';
+import type { ClientConfig, OrganizerOrgView } from '@huddle/contracts';
 import { ExternalLink, LogOut, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
@@ -36,7 +36,7 @@ export function OrganizerLayout() {
   if (state instanceof Error) {
     return (
       <div className="mx-auto max-w-md p-8">
-        <ErrorNote error={`Can't reach the ON Cue API (${state.message}). Is it running?`} />
+        <ErrorNote error={`Can't reach the Huddle API (${state.message}). Is it running?`} />
       </div>
     );
   }

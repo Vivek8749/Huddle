@@ -1,6 +1,6 @@
 /**
  * Event details: the structured content of an event page.
- * Mirrors services/ai/oncue_ai/schemas.py (EventDetails). Both sides validate
+ * Mirrors services/ai/huddle_ai/schemas.py (EventDetails). Both sides validate
  * /fixtures/winter-festival.event.json in their tests to keep them in sync.
  */
 import { z } from 'zod';

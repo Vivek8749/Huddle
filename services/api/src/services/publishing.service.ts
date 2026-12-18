@@ -16,7 +16,7 @@ import {
   type Registration,
   type StaffMember,
   touchedIds,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { badRequest } from '../http/errors.js';
 import type { Deps } from './deps.js';
 import type { EventsService } from './events.service.js';

@@ -5,7 +5,7 @@ import {
   type EventDetails,
   EventDetailsSchema,
   type EventRecord,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { DuplicateError } from '../data/repository.js';
 import { makeSlug, newId } from '../domain/ids.js';
 import { nowLocal } from '../domain/time.js';

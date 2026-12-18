@@ -1,5 +1,5 @@
 /** First run for an organizer: create an organization (and its portal address) or join a teammate's. */
-import type { OrganizerOrgView, Palette } from '@oncue/contracts';
+import type { OrganizerOrgView, Palette } from '@huddle/contracts';
 import { Building2, KeyRound } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { PalettePicker } from '../../../components/Brand';

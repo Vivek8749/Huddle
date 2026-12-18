@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and deploy ON Cue to AWS with AWS SAM, then upload the web app.
+# Build and deploy Huddle to AWS with AWS SAM, then upload the web app.
 #
 #   MAIL_FROM=you@example.com scripts/deploy.sh
 #
@@ -8,14 +8,14 @@
 #   BUDGET_USD=10
 #   BEDROCK_MODEL_ID=...              default us.amazon.nova-2-lite-v1:0 (cheap, AWS first-party)
 #   CREATE_SENDER_IDENTITY=false      if MAIL_FROM is already an SES identity outside this stack
-#   STACK_NAME=oncue  AWS_REGION=us-east-1
+#   STACK_NAME=huddle  AWS_REGION=us-east-1
 #
 # Needs: AWS CLI v2 and AWS SAM CLI configured with credentials, Node.js 22+, Python 3 with pip.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${MAIL_FROM:?Set MAIL_FROM to the address notices are sent from (it must be verified in Amazon SES).}"
-STACK_NAME="${STACK_NAME:-oncue}"
+STACK_NAME="${STACK_NAME:-huddle}"
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 MODEL_ID="${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}"
 
@@ -68,7 +68,7 @@ aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*
 
 cat <<EOF
 
-✅ ON Cue is live: $SITE_URL
+✅ Huddle is live: $SITE_URL
 
 Before the demo:
   • Click the verification link AWS emailed to $MAIL_FROM (Amazon SES).

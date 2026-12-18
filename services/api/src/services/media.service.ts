@@ -8,7 +8,7 @@ import {
   MediaUpdateInput,
   MediaUploadInput,
   type OrganizerEventView,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { newId } from '../domain/ids.js';
 import { mediaKeys } from '../domain/media.js';
 import { ApiError, conflict, notFound, parseBody } from '../http/errors.js';

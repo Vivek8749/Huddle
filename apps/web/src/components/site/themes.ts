@@ -1,5 +1,5 @@
 /** The five page themes. Each is a skin for the shared event body plus its own hero (SitePage.tsx). */
-import type { Theme } from '@oncue/contracts';
+import type { Theme } from '@huddle/contracts';
 import { CLASSIC_SKIN, type Skin } from '../EventView';
 
 export interface ThemeStyle {

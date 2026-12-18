@@ -1,5 +1,5 @@
 /** iCalendar file so guests can add the event to their calendar. */
-import type { EventDetails } from '@oncue/contracts';
+import type { EventDetails } from '@huddle/contracts';
 
 const stamp = (local: string) => local.replace(/[-:]/g, '') + '00';
 
@@ -12,11 +12,11 @@ export function buildIcs(details: EventDetails, slug: string, url: string, versi
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ON Cue//Event//EN',
+    'PRODID:-//Huddle//Event//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${slug}@oncue`,
+    `UID:${slug}@huddle`,
     `SEQUENCE:${version}`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
     `DTSTART;TZID=${tz}:${stamp(details.startsAt)}`,

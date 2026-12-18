@@ -1,4 +1,4 @@
-import { NEEDS, type Need } from '@oncue/contracts';
+import { NEEDS, type Need } from '@huddle/contracts';
 import { Accessibility, Users } from 'lucide-react';
 import { Badge, EmptyState, ErrorNote, Spinner } from '../../../components/ui';
 import { api } from '../../../lib/api';

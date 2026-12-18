@@ -1,5 +1,5 @@
 /** Organization branding: logo tile and palette picker. */
-import { PALETTE_COLORS, PALETTES, type Palette } from '@oncue/contracts';
+import { PALETTE_COLORS, PALETTES, type Palette } from '@huddle/contracts';
 import { cx } from './ui';
 
 export function initials(name: string): string {

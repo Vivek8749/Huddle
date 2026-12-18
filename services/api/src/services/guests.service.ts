@@ -6,7 +6,7 @@ import {
   RegistrationInput,
   type StaffMember,
   StaffInput,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { DuplicateError } from '../data/repository.js';
 import { newId } from '../domain/ids.js';
 import { nowLocal } from '../domain/time.js';

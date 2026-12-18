@@ -1,4 +1,4 @@
-import { type OrganizerEventView, touchedIds } from '@oncue/contracts';
+import { type OrganizerEventView, touchedIds } from '@huddle/contracts';
 import { AlertTriangle, Eye, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { SitePage } from '../../../components/site/SitePage';

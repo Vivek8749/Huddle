@@ -1,4 +1,4 @@
-import type { OrganizerOrgView } from '@oncue/contracts';
+import type { OrganizerOrgView } from '@huddle/contracts';
 import { useOutletContext } from 'react-router';
 
 export interface OrgContext {

@@ -1,5 +1,5 @@
 /** Email templates: invitation, update for guests, instructions for staff. Plain table layout for email clients. */
-import { type Brief, type EventDetails, formatRange, PALETTE_COLORS } from '@oncue/contracts';
+import { type Brief, type EventDetails, formatRange, PALETTE_COLORS } from '@huddle/contracts';
 import type { Mail } from '../integrations/mailer.js';
 
 const esc = (s: string) =>
@@ -11,12 +11,12 @@ function layout(details: EventDetails, inner: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
 <tr><td style="background:${c.bg};background-image:linear-gradient(135deg,${c.bg},${c.bg2});padding:28px 32px;color:${c.ink}">
-<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${c.accent}">ON Cue</div>
+<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${c.accent}">Huddle</div>
 <div style="font-size:24px;font-weight:700;margin-top:6px">${esc(details.title)}</div>
 <div style="font-size:14px;margin-top:6px;color:${c.muted}">${esc(formatRange(details.startsAt, details.endsAt))}</div>
 </td></tr>
 <tr><td style="padding:28px 32px;font-size:15px;line-height:1.6">${inner}</td></tr>
-<tr><td style="padding:16px 32px 28px;font-size:12px;color:#6b7280">Sent by ${esc(details.hostName || 'the organizer')} with ON Cue. The event page always shows the latest details.</td></tr>
+<tr><td style="padding:16px 32px 28px;font-size:12px;color:#6b7280">Sent by ${esc(details.hostName || 'the organizer')} with Huddle. The event page always shows the latest details.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

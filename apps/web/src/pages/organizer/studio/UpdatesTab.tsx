@@ -1,4 +1,4 @@
-import type { UpdateStats } from '@oncue/contracts';
+import type { UpdateStats } from '@huddle/contracts';
 import { BellRing, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { Badge, EmptyState, ErrorNote, Spinner } from '../../../components/ui';
 import { api } from '../../../lib/api';

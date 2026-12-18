@@ -1,5 +1,5 @@
 /** Organization settings: the public portal's profile, the join code for teammates, and members. */
-import type { OrganizationBody, Palette } from '@oncue/contracts';
+import type { OrganizationBody, Palette } from '@huddle/contracts';
 import { Copy, ExternalLink, KeyRound, Users } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { OrgLogo, PalettePicker } from '../../../components/Brand';

@@ -1,5 +1,5 @@
 /** Public endpoints: the guest link, registration, calendar, spoken update, acknowledgements. */
-import type { ClientConfig } from '@oncue/contracts';
+import type { ClientConfig } from '@huddle/contracts';
 import type { Services } from '../container.js';
 import type { Router } from '../http/router.js';
 import { json } from '../http/types.js';

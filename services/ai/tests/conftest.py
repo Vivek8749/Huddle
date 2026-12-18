@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from oncue_ai.schemas import EventDetails
+from huddle_ai.schemas import EventDetails
 
 FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "winter-festival.event.json"
 

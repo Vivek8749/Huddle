@@ -1,7 +1,7 @@
 """End-to-end through `handle()` with the offline stub: the demo script works without AWS."""
 
-from oncue_ai.llm.stub import StubLLM
-from oncue_ai.service import handle
+from huddle_ai.llm.stub import StubLLM
+from huddle_ai.service import handle
 
 LLM = StubLLM()
 
@@ -86,8 +86,8 @@ def test_ask_rejects_oversized_questions(festival_json):
 
 
 def test_ask_drops_unknown_event_slugs(festival_json):
-    from oncue_ai.schemas import AskRequest, AskResult
-    from oncue_ai.skills import ask
+    from huddle_ai.schemas import AskRequest, AskResult
+    from huddle_ai.skills import ask
 
     class Liar:
         name = "liar"
@@ -126,8 +126,8 @@ def test_design_composes_the_page_from_media(festival_json):
 
 
 def test_design_tidies_model_mistakes(festival_json):
-    from oncue_ai.schemas import DesignBlock, DesignRequest, DesignResult
-    from oncue_ai.skills import design
+    from huddle_ai.schemas import DesignBlock, DesignRequest, DesignResult
+    from huddle_ai.skills import design
 
     class Sloppy:
         name = "sloppy"

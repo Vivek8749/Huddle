@@ -1,5 +1,5 @@
 /** What guests can see through the shareable link: always the latest published version. */
-import type { EventRecord, PublicEventView } from '@oncue/contracts';
+import type { EventRecord, PublicEventView } from '@huddle/contracts';
 import { buildIcs } from '../domain/ics.js';
 import { eventPath } from '../domain/links.js';
 import { siteFor, toPublicMedia } from '../domain/media.js';

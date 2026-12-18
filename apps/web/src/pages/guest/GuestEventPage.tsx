@@ -1,5 +1,5 @@
-import type { PublicEventView } from '@oncue/contracts';
-import { PALETTE_COLORS, type PublicOrganization } from '@oncue/contracts';
+import type { PublicEventView } from '@huddle/contracts';
+import { PALETTE_COLORS, type PublicOrganization } from '@huddle/contracts';
 import { Accessibility, ChevronLeft, Megaphone, Pause, Radio, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -33,7 +33,7 @@ export function GuestEventPage() {
       setFlashKey((k) => k + 1);
     }
     versionRef.current = view.version;
-    document.title = `${view.details.title} · ON Cue`;
+    document.title = `${view.details.title} · Huddle`;
   }, [view, toast]);
 
   // One canonical address per event: /<organization>/<event>. Old /e/<slug> links and
@@ -79,7 +79,7 @@ export function GuestEventPage() {
           <footer className="border-t border-current/10 py-8 text-center text-xs opacity-70">
             <Radio className="mr-1 inline size-3.5" /> This page updates itself. Version {view.version}. Powered by{' '}
             <Link to="/" className="font-semibold underline-offset-2 hover:underline">
-              ON Cue
+              Huddle
             </Link>
           </footer>
         }

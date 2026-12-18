@@ -1,4 +1,4 @@
-import type { EventRecord } from '@oncue/contracts';
+import type { EventRecord } from '@huddle/contracts';
 
 /** Public path of an event: /<organization>/<event>, like a job posting on a company's careers site. */
 export function eventPath(record: Pick<EventRecord, 'slug' | 'orgSlug'>): string {

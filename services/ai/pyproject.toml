@@ -1,7 +1,7 @@
 [project]
-name = "oncue-ai"
+name = "huddle-ai"
 version = "0.1.0"
-description = "ON Cue AI service: event drafting, change briefs and invitation copy on Amazon Bedrock"
+description = "Huddle AI service: event drafting, change briefs and invitation copy on Amazon Bedrock"
 requires-python = ">=3.12"
 
 [tool.pytest.ini_options]

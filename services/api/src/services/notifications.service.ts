@@ -3,7 +3,7 @@
  * EventBridge) and tracks who acknowledged them.
  */
 import { createHash } from 'node:crypto';
-import type { AckView, Delivery, EventRecord, RecipientType, UpdateStats } from '@oncue/contracts';
+import type { AckView, Delivery, EventRecord, RecipientType, UpdateStats } from '@huddle/contracts';
 import { guestUpdateEmail, invitationEmail, staffUpdateEmail } from '../domain/emails.js';
 import { newToken } from '../domain/ids.js';
 import { eventPath } from '../domain/links.js';

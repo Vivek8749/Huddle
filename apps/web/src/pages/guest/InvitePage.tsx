@@ -1,4 +1,4 @@
-import { PALETTE_COLORS } from '@oncue/contracts';
+import { PALETTE_COLORS } from '@huddle/contracts';
 import { ArrowRight, Download } from 'lucide-react';
 import { useRef } from 'react';
 import { Link, useParams } from 'react-router';

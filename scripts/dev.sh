@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run ON Cue locally: AI service (Python), API (Node) and web app (Vite).
+# Run Huddle locally: AI service (Python), API (Node) and web app (Vite).
 #
 #   npm run dev                       # offline: stub AI, local JSON database, emails to .data/outbox
 #   AI_PROVIDER=bedrock npm run dev   # real Amazon Bedrock (uses your AWS credentials and credits)

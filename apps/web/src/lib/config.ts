@@ -1,4 +1,4 @@
-import type { ClientConfig } from '@oncue/contracts';
+import type { ClientConfig } from '@huddle/contracts';
 
 let cached: Promise<ClientConfig> | null = null;
 

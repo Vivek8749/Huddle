@@ -1,9 +1,9 @@
 {
-  "name": "@oncue/web",
+  "name": "@huddle/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ON Cue web app: organizer studio and the live guest page.",
+  "description": "Huddle web app: organizer studio and the live guest page.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@oncue/contracts": "*",
+    "@huddle/contracts": "*",
     "lucide-react": "^1.94.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

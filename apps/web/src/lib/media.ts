@@ -3,7 +3,7 @@
  * took: photos are resized to a sensible JPEG, videos get a poster frame, then both go straight
  * to storage (S3 in the cloud) and the API checks and registers them.
  */
-import { MEDIA_LIMITS, type OrganizerEventView, type UploadTarget, VIDEO_TYPES } from '@oncue/contracts';
+import { MEDIA_LIMITS, type OrganizerEventView, type UploadTarget, VIDEO_TYPES } from '@huddle/contracts';
 import { api } from './api';
 
 const MAX_SIDE = 2048;

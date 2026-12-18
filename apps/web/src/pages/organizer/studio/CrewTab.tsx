@@ -1,4 +1,4 @@
-import type { EventDetails, StaffInput } from '@oncue/contracts';
+import type { EventDetails, StaffInput } from '@huddle/contracts';
 import { HardHat, Trash2, UserPlus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Badge, Button, EmptyState, ErrorNote, Spinner, useToast } from '../../../components/ui';

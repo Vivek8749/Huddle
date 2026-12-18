@@ -2,7 +2,7 @@
  * The look of the public page. Organizers pick a theme and arrange the gallery themselves,
  * or let the AI designer compose it from their photos (Amazon Nova sees each image).
  */
-import { DEFAULT_SITE, DesignInput, type DesignResponse, type EventRecord, type OrganizerEventView, SiteDesignSchema } from '@oncue/contracts';
+import { DEFAULT_SITE, DesignInput, type DesignResponse, type EventRecord, type OrganizerEventView, SiteDesignSchema } from '@huddle/contracts';
 import { siteFor } from '../domain/media.js';
 import { ApiError, parseBody } from '../http/errors.js';
 import type { Deps } from './deps.js';

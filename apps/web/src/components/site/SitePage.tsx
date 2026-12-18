@@ -11,7 +11,7 @@ import {
   type SiteBlock,
   type SiteDesign,
   type Theme,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { CalendarDays, MapPin, Ticket } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { EventBody, HeroFacts, type Highlight, type Skin, Sparkles } from '../EventView';

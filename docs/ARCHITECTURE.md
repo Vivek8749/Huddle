@@ -20,7 +20,7 @@
 | Notices | `services/api/src/handlers/notifier.ts` | EventBridge bus → Lambda → Amazon SES; SQS DLQ |
 | Spoken update | `services/api/src/integrations/speech.ts` | Amazon Polly (neural) |
 | Photos and videos | `services/api/src/services/media.service.ts`, `apps/web/src/lib/media.ts` | S3 media bucket (presigned PUT, served via CloudFront `/media/*`), Amazon Rekognition moderation |
-| Page design | `services/api/src/services/site.service.ts`, `services/ai/oncue_ai/skills/design.py`, `apps/web/src/components/site/` | Bedrock (multimodal Converse) |
+| Page design | `services/api/src/services/site.service.ts`, `services/ai/huddle_ai/skills/design.py`, `apps/web/src/components/site/` | Bedrock (multimodal Converse) |
 | Ops | `infra/template.yaml` | AWS SAM / CloudFormation, CloudWatch Logs (7-day retention), AWS Budgets |
 
 ### API (Node.js)
@@ -40,15 +40,15 @@ domain/     Pure helpers: ids, slugs, calendar (.ics), email templates
 ### AI service (Python)
 
 ```
-oncue_ai/skills/      assist (draft and edit the event), brief (notices per audience), invitation (card copy),
+huddle_ai/skills/      assist (draft and edit the event), brief (notices per audience), invitation (card copy),
                       ask (guest helper assistant on event pages and portals, grounded in published data)
-oncue_ai/prompts.py   System prompts
-oncue_ai/schemas.py   pydantic models: the output contract, validated with integrity checks
-oncue_ai/llm/         Providers behind one StructuredLLM interface:
+huddle_ai/prompts.py   System prompts
+huddle_ai/schemas.py   pydantic models: the output contract, validated with integrity checks
+huddle_ai/llm/         Providers behind one StructuredLLM interface:
                       converse.py          Bedrock Converse with a forced tool call for structured output (Nova, Llama, Mistral…)
                       anthropic_bedrock.py Claude on Bedrock via the Anthropic SDK (optional)
                       stub.py              deterministic offline model for development and tests
-oncue_ai/service.py   handle(action, payload) → {ok, data} | {ok: false, error}
+huddle_ai/service.py   handle(action, payload) → {ok, data} | {ok: false, error}
 lambda_handler.py     Lambda entry; dev_server.py runs the same thing over FastAPI locally
 ```
 

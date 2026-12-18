@@ -3,7 +3,7 @@
  * than chat. Saves to the draft; published events go through the usual review-and-publish step,
  * so guests still get a clear "what changed" notice.
  */
-import { type EventDetails, EventDetailsSchema, type Location, type OrganizerEventView, type Session } from '@oncue/contracts';
+import { type EventDetails, EventDetailsSchema, type Location, type OrganizerEventView, type Session } from '@huddle/contracts';
 import { CalendarClock, ClipboardList, Info, MapPin, Plus, Ticket, Trash2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Button, cx, ErrorNote, useToast } from '../../../components/ui';

@@ -2,7 +2,7 @@
  * The e-invitation: a 4:5 card (fits Instagram/WhatsApp) with a QR code that opens the
  * live event page, so a printed or forwarded invite never goes stale.
  */
-import { type EventDetails, formatDate, formatTime, PALETTE_COLORS } from '@oncue/contracts';
+import { type EventDetails, formatDate, formatTime, PALETTE_COLORS } from '@huddle/contracts';
 import QRCode from 'qrcode';
 import { forwardRef, useEffect, useState } from 'react';
 
@@ -127,7 +127,7 @@ export const InvitationCard = forwardRef<SVGSVGElement, { details: EventDetails;
               latest time and venue.
             </text>
             <text x="300" y="232" fill={c.accent} fontSize="26" fontWeight="600">
-              ON Cue · {details.hostName.slice(0, 32)}
+              Huddle · {details.hostName.slice(0, 32)}
             </text>
           </g>
         </g>

@@ -2,7 +2,7 @@
  * Organizer sign-in with Amazon Cognito (hosted UI, authorization code + PKCE),
  * no SDK needed. In local development (authMode "dev") everyone is the dev organizer.
  */
-import type { ClientConfig } from '@oncue/contracts';
+import type { ClientConfig } from '@huddle/contracts';
 import { loadConfig } from './config';
 
 interface Tokens {
@@ -11,14 +11,21 @@ interface Tokens {
   expiresAt: number;
 }
 
-const TOKENS_KEY = 'oncue.tokens';
-const PKCE_KEY = 'oncue.pkce';
+const TOKENS_KEY = 'huddle.tokens';
+const PKCE_KEY = 'huddle.pkce';
+const LEGACY_TOKENS_KEY = 'oncue.tokens';
+const LEGACY_PKCE_KEY = 'oncue.pkce';
 
 const redirectUri = () => `${window.location.origin}/auth/callback`;
 
 function readTokens(): Tokens | null {
   try {
-    return JSON.parse(localStorage.getItem(TOKENS_KEY) ?? 'null') as Tokens | null;
+    const current = localStorage.getItem(TOKENS_KEY);
+    const legacy = current ? null : localStorage.getItem(LEGACY_TOKENS_KEY);
+    const stored = current ?? legacy;
+    if (legacy) localStorage.setItem(TOKENS_KEY, legacy);
+    localStorage.removeItem(LEGACY_TOKENS_KEY);
+    return JSON.parse(stored ?? 'null') as Tokens | null;
   } catch {
     return null;
   }
@@ -62,8 +69,9 @@ export async function completeSignIn(search: string): Promise<string> {
   const config = await loadConfig();
   const { domain, clientId } = cognito(config);
   const params = new URLSearchParams(search);
-  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? 'null') as { verifier: string; state: string; returnTo: string } | null;
+  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? sessionStorage.getItem(LEGACY_PKCE_KEY) ?? 'null') as { verifier: string; state: string; returnTo: string } | null;
   sessionStorage.removeItem(PKCE_KEY);
+  sessionStorage.removeItem(LEGACY_PKCE_KEY);
   if (!saved || params.get('state') !== saved.state || !params.get('code')) throw new Error('Sign-in expired. Please try again.');
   const tokens = await tokenRequest(domain, {
     grant_type: 'authorization_code',
@@ -94,7 +102,11 @@ export async function getIdToken(): Promise<string | null> {
   const tokens = readTokens();
   if (!tokens) return null;
   if (tokens.expiresAt - Date.now() > 60_000) return tokens.idToken;
-  if (!tokens.refreshToken) return null;
+  if (!tokens.refreshToken) {
+    localStorage.removeItem(TOKENS_KEY);
+    localStorage.removeItem(LEGACY_TOKENS_KEY);
+    return null;
+  }
   try {
     const { domain, clientId } = cognito(config);
     const fresh = await tokenRequest(domain, { grant_type: 'refresh_token', client_id: clientId, refresh_token: tokens.refreshToken }, tokens.refreshToken);
@@ -102,6 +114,7 @@ export async function getIdToken(): Promise<string | null> {
     return fresh.idToken;
   } catch {
     localStorage.removeItem(TOKENS_KEY);
+    localStorage.removeItem(LEGACY_TOKENS_KEY);
     return null;
   }
 }
@@ -124,6 +137,7 @@ export function currentEmail(): string | null {
 
 export async function signOut(): Promise<void> {
   localStorage.removeItem(TOKENS_KEY);
+  localStorage.removeItem(LEGACY_TOKENS_KEY);
   const config = await loadConfig();
   if (config.authMode === 'dev' || !config.cognito) {
     window.location.assign('/');

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from oncue_ai.service import handle
+from huddle_ai.service import handle
 
 logging.getLogger().setLevel(logging.INFO)
 

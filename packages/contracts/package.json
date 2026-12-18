@@ -1,9 +1,9 @@
 {
-  "name": "@oncue/contracts",
+  "name": "@huddle/contracts",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared schemas, types and pure helpers for the ON Cue API and web app.",
+  "description": "Shared schemas, types and pure helpers for the Huddle API and web app.",
   "exports": {
     ".": "./src/index.ts"
   },

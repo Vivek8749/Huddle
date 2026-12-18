@@ -12,12 +12,12 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from oncue_ai.config import get_settings
-from oncue_ai.service import handle
+from huddle_ai.config import get_settings
+from huddle_ai.service import handle
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
-app = FastAPI(title="ON Cue AI (dev)")
+app = FastAPI(title="Huddle AI (dev)")
 
 
 @app.get("/health")

@@ -1,4 +1,4 @@
-# ON Cue: one link guests can trust, even when plans change
+# Huddle: one link guests can trust, even when plans change
 
 **Team:** chmod 777 · **Event:** Winter Hacks (WeMakeDevs × AWS) · **Repo:** <add link> · **Video:** <add link>
 
@@ -10,11 +10,11 @@ The pressure is highest on the day itself. At a campus winter festival, the cold
 
 ## What we built
 
-ON Cue is an AI-assisted event manager in which the event page *is* the source of truth. It works like Workday does for hiring. Every organization (a club, department or company) gets its own branded **events portal** on the shared platform, listing its events, and teammates join with a code to run them together:
+Huddle is an AI-assisted event manager in which the event page *is* the source of truth. It works like Workday does for hiring. Every organization (a club, department or company) gets its own branded **events portal** on the shared platform, listing its events, and teammates join with a code to run them together:
 
 1. **Create by chatting.** The organizer describes the event in plain language. An assistant on Amazon Bedrock drafts a structured page with sessions, venues, entrances and accessibility details, and lists what's still missing.
 2. **Publish one link.** Guests get `/e/<slug>`, which also generates an e-invitation card with a QR code and collects registrations, including access needs.
-3. **Change in the same conversation.** "Move the acapella set indoors" edits a draft. ON Cue computes the exact diff in code. The AI drafts:
+3. **Change in the same conversation.** "Move the acapella set indoors" edits a draft. Huddle computes the exact diff in code. The AI drafts:
    - a guest notice;
    - an accessibility note for the new venue;
    - one instruction per crew role.

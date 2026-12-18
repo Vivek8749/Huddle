@@ -1,5 +1,5 @@
 /** Organizer endpoints. In AWS these sit behind the Cognito JWT authorizer. */
-import { InvitationInput, PublishInput, SendInvitationsInput, SendMessageInput } from '@oncue/contracts';
+import { InvitationInput, PublishInput, SendInvitationsInput, SendMessageInput } from '@huddle/contracts';
 import type { Services } from '../container.js';
 import { parseBody } from '../http/errors.js';
 import type { Router } from '../http/router.js';

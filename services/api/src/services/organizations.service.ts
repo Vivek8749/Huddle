@@ -14,7 +14,7 @@ import {
   type OrganizerOrgView,
   type PublicOrganization,
   type PublicOrgView,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { DuplicateError } from '../data/repository.js';
 import { newId, newJoinCode } from '../domain/ids.js';
 import { orgPath } from '../domain/links.js';

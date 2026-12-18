@@ -5,7 +5,7 @@ import {
   type EventRecord,
   type EventSummary,
   type OrganizerEventView,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { StaleWriteError } from '../data/repository.js';
 import { eventPath } from '../domain/links.js';
 import { siteFor, toPublicMedia } from '../domain/media.js';

@@ -26,7 +26,7 @@ import type {
   StaffInput,
   StaffMember,
   UpdateStats,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { getIdToken } from './auth';
 
 export class ApiError extends Error {

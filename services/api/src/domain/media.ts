@@ -1,4 +1,4 @@
-import { DEFAULT_SITE, type EventRecord, type MediaItem, type PublicMedia, type SiteDesign } from '@oncue/contracts';
+import { DEFAULT_SITE, type EventRecord, type MediaItem, type PublicMedia, type SiteDesign } from '@huddle/contracts';
 
 const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 

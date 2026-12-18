@@ -16,7 +16,7 @@ import type {
   PublicOrgView,
   PublishPreview,
   UpdateStats,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildRouter } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -132,7 +132,7 @@ beforeEach(async () => {
   bus = new InProcessBus();
   storage = new FakeStorage();
   const base = loadConfig({});
-  const config = { ...base, publicBaseUrl: 'https://oncue.test', limits: { ...base.limits, ...limits } };
+  const config = { ...base, publicBaseUrl: 'https://huddle.test', limits: { ...base.limits, ...limits } };
   const services = buildServices(config, {
     repo: new Repository(new FileTable()),
     ai,
@@ -156,7 +156,7 @@ describe('organizer → guest → live change flow', () => {
     expect(created.status).toBe(201);
     const { id, slug } = created.body.view.event;
     expect(slug).toMatch(/^frostlight-festival-2026-[0-9a-f]{4}$/);
-    expect(created.body.view.guestUrl).toBe(`https://oncue.test/campus-club/${slug}`);
+    expect(created.body.view.guestUrl).toBe(`https://huddle.test/campus-club/${slug}`);
     expect((await call('GET', `/api/public/events/${slug}`, undefined, null)).status).toBe(404); // not published yet
 
     // 2. First publish: no notices.
@@ -224,7 +224,7 @@ describe('organizer → guest → live change flow', () => {
     expect(after.body.lastUpdate).toMatchObject({ headline: 'Acapella Night moves indoors to Hall B', sessionIds: ['acapella-night'] });
 
     // 10. Acknowledgements show up on the organizer's dashboard.
-    expect(guestMail.text).toContain(`https://oncue.test/campus-club/${slug}`);
+    expect(guestMail.text).toContain(`https://huddle.test/campus-club/${slug}`);
     const token = /\/ack\/([\w-]+)/.exec(guestMail.text)![1]!;
     const ack = await call<AckView>('POST', `/api/ack/${token}`, undefined, null);
     expect(ack.body).toMatchObject({ acknowledged: true, recipientType: 'guest', name: 'Asha' });

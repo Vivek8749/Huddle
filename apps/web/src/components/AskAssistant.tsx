@@ -1,8 +1,8 @@
 /**
  * The helper assistant on public pages: a floating "Ask" button that opens a small chat.
- * Answers come only from the published details (see services/ai/oncue_ai/skills/ask.py).
+ * Answers come only from the published details (see services/ai/huddle_ai/skills/ask.py).
  */
-import type { AskResponse, AskTurn } from '@oncue/contracts';
+import type { AskResponse, AskTurn } from '@huddle/contracts';
 import { ArrowUpRight, Bot, Loader2, MessageCircleQuestion, Send, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';

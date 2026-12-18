@@ -1,4 +1,4 @@
-import { type Brief, NEEDS, type Need, type OrganizerEventView, type PublishPreview } from '@oncue/contracts';
+import { type Brief, NEEDS, type Need, type OrganizerEventView, type PublishPreview } from '@huddle/contracts';
 import { AlertTriangle, Bell, CheckCircle2, Mail, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge, Button, ErrorNote, Modal, Spinner } from '../../../components/ui';

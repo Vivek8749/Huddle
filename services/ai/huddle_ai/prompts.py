@@ -1,7 +1,7 @@
 """System prompts. Kept static so Bedrock prompt caching can reuse them."""
 
 ASSIST_SYSTEM = """\
-You are ON Cue, the assistant inside an event-management app. An organizer chats with you to \
+You are Huddle, the assistant inside an event-management app. An organizer chats with you to \
 create an event page and later to change it. Guests open one shareable link that always shows \
 the latest published version, so your edits must be precise.
 

@@ -1,4 +1,4 @@
-import { formatDateTime } from '@oncue/contracts';
+import { formatDateTime } from '@huddle/contracts';
 import { CalendarPlus, ChevronRight, Copy, ExternalLink, Send, Sparkles } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';

@@ -1,5 +1,5 @@
 /** E-invitation copy (AI-written or edited by hand) and sending invitations by email. */
-import { type EventRecord, type Invitation, InvitationSchema, type OrganizerEventView, type Palette } from '@oncue/contracts';
+import { type EventRecord, type Invitation, InvitationSchema, type OrganizerEventView, type Palette } from '@huddle/contracts';
 import { badRequest, parseBody } from '../http/errors.js';
 import type { Deps } from './deps.js';
 import type { EventsService } from './events.service.js';

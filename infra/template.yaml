@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  ON Cue: AI-assisted event pages that stay current. Fully serverless and pay-per-use,
+  Huddle: AI-assisted event pages that stay current. Fully serverless and pay-per-use,
   sized to run on AWS free tier / promotional credits.
 
 # Build the code first (scripts/deploy.sh does all of this):
@@ -101,7 +101,7 @@ Resources:
     Type: AWS::Cognito::UserPoolDomain
     Properties:
       UserPoolId: !Ref UserPool
-      Domain: !Sub 'oncue-${AWS::AccountId}'
+      Domain: !Sub 'huddle-${AWS::AccountId}'
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
@@ -153,7 +153,7 @@ Resources:
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Description: ON Cue REST API behind Amazon API Gateway.
+      Description: Huddle REST API behind Amazon API Gateway.
       CodeUri: ../services/api/dist/api
       Handler: index.handler
       Runtime: nodejs22.x
@@ -223,13 +223,13 @@ Resources:
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
-    Properties: { LogGroupName: !Sub '/oncue/${AWS::StackName}/api', RetentionInDays: 7 }
+    Properties: { LogGroupName: !Sub '/huddle/${AWS::StackName}/api', RetentionInDays: 7 }
   NotifierLogGroup:
     Type: AWS::Logs::LogGroup
-    Properties: { LogGroupName: !Sub '/oncue/${AWS::StackName}/notifier', RetentionInDays: 7 }
+    Properties: { LogGroupName: !Sub '/huddle/${AWS::StackName}/notifier', RetentionInDays: 7 }
   AiLogGroup:
     Type: AWS::Logs::LogGroup
-    Properties: { LogGroupName: !Sub '/oncue/${AWS::StackName}/ai', RetentionInDays: 7 }
+    Properties: { LogGroupName: !Sub '/huddle/${AWS::StackName}/ai', RetentionInDays: 7 }
 
   # ───────────────────────── Events ─────────────────────────
   EventBus:
@@ -242,7 +242,7 @@ Resources:
     Properties:
       EventBusName: !Ref EventBus
       EventPattern:
-        source: [oncue.api]
+        source: [huddle.api]
         detail-type: [event.updated, invitations.requested]
       Targets:
         - Id: notifier
@@ -488,7 +488,7 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
-        Comment: ON Cue
+        Comment: Huddle
         HttpVersion: http2and3
         PriceClass: PriceClass_200   # includes India; free tier covers 1 TB/month either way
         DefaultRootObject: index.html

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Remove the ON Cue stack and everything in it (data included), so nothing keeps billing.
+# Remove the Huddle stack and everything in it (data included), so nothing keeps billing.
 #
-#   STACK_NAME=oncue scripts/destroy.sh
+#   STACK_NAME=huddle scripts/destroy.sh
 set -euo pipefail
 
-STACK_NAME="${STACK_NAME:-oncue}"
+STACK_NAME="${STACK_NAME:-huddle}"
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 
 output() {

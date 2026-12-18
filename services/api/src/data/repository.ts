@@ -1,5 +1,5 @@
 /**
- * Single-table data access for ON Cue.
+ * Single-table data access for Huddle.
  *
  *   PK               SK                                   GSI1PK            GSI1SK
  *   ORG#<id>         META                                 organization (portal branding, join code)
@@ -28,7 +28,7 @@ import type {
   Registration,
   StaffMember,
   VersionRecord,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { ConditionFailedError, type Item, type Table } from './table.js';
 
 export class StaleWriteError extends Error {}

@@ -44,7 +44,7 @@ export function Landing() {
           <h1 className="font-display text-5xl leading-[1.05] font-bold sm:text-6xl">
             Plans change.
             <br />
-            Your guests stay <span className="text-cue-400">on cue</span>.
+            Your guests stay <span className="text-cue-400">in the loop</span>.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-300">
             Create an event by chatting with an AI assistant, share one link, and update it as things change. When a performance

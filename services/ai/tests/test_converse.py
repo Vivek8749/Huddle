@@ -5,10 +5,10 @@ import copy
 import pytest
 from botocore.exceptions import ClientError
 
-from oncue_ai.config import Settings
-from oncue_ai.llm.base import LLMError
-from oncue_ai.llm.converse import ConverseLLM
-from oncue_ai.schemas import AssistResult, ChatTurn
+from huddle_ai.config import Settings
+from huddle_ai.llm.base import LLMError
+from huddle_ai.llm.converse import ConverseLLM
+from huddle_ai.schemas import AssistResult, ChatTurn
 
 SETTINGS = Settings(
     provider="bedrock", model_id="us.amazon.nova-2-lite-v1:0", region="us-east-1",
@@ -101,8 +101,8 @@ def test_truncated_answer_is_an_error(festival_json):
 def test_images_are_sent_as_converse_image_blocks():
     import base64
 
-    from oncue_ai.llm.converse import _content
-    from oncue_ai.schemas import ChatTurn, ImagePart
+    from huddle_ai.llm.converse import _content
+    from huddle_ai.schemas import ChatTurn, ImagePart
 
     data = base64.b64encode(b"\xff\xd8fake").decode()
     blocks = _content(ChatTurn(role="user", text="Design it", images=[ImagePart(label="Media m1:", data=data)]))

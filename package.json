@@ -1,7 +1,7 @@
 {
-  "name": "on-cue",
+  "name": "huddle",
   "private": true,
-  "description": "ON Cue: AI-assisted event pages that stay current, with change notices that reach guests and staff.",
+  "description": "Huddle: AI-assisted event pages that stay current, with change notices that reach guests and staff.",
   "workspaces": [
     "packages/*",
     "services/api",

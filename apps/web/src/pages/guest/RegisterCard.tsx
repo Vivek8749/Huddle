@@ -1,13 +1,21 @@
-import { NEEDS, type Need, type PublicEventView } from '@oncue/contracts';
+import { NEEDS, type Need, type PublicEventView } from '@huddle/contracts';
 import { CalendarPlus, CheckCircle2, Ticket } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Button, ErrorNote } from '../../components/ui';
 import { api, calendarUrl } from '../../lib/api';
 
-const storageKey = (slug: string) => `oncue.registered.${slug}`;
+const storageKey = (slug: string) => `huddle.registered.${slug}`;
+const legacyStorageKey = (slug: string) => `oncue.registered.${slug}`;
+
+function readRegistration(slug: string): string | null {
+  const current = localStorage.getItem(storageKey(slug));
+  if (current) return current;
+  const legacy = localStorage.getItem(legacyStorageKey(slug));
+  return legacy;
+}
 
 export function RegisterCard({ view, onRegistered }: { view: PublicEventView; onRegistered: () => void }) {
-  const [done, setDone] = useState<string | null>(() => localStorage.getItem(storageKey(view.slug)));
+  const [done, setDone] = useState<string | null>(() => readRegistration(view.slug));
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [partySize, setPartySize] = useState(1);

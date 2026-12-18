@@ -1,4 +1,4 @@
-import type { AssistResponse, ChatMessage, OrganizerEventView } from '@oncue/contracts';
+import type { AssistResponse, ChatMessage, OrganizerEventView } from '@huddle/contracts';
 import { ArrowLeft, Copy, ExternalLink, Rocket, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';

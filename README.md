@@ -1,10 +1,10 @@
-# ON Cue
+# Huddle
 
 **One link guests can trust, even when plans change.**
 
-ON Cue is an AI-assisted event manager built on AWS. Each organization (a club, department or company) gets its own branded **events portal** on the shared platform, at `oncue.app/<org>`, the way companies each get a careers site on Workday. Every event lives at `/<org>/<event>`, and both pages have a **helper assistant** guests can ask in plain language.
+Huddle is an AI-assisted event manager built on AWS. Each organization (a club, department or company) gets its own branded **events portal** on the shared platform, at `/<org>`, the way companies each get a careers site on Workday. Every event lives at `/<org>/<event>`, and both pages have a **helper assistant** guests can ask in plain language.
 
-An organizer describes the event in plain language. The assistant drafts a structured event page, which the organizer reviews and publishes. ON Cue then:
+An organizer describes the event in plain language. The assistant drafts a structured event page, which the organizer reviews and publishes. Huddle then:
 
 - generates an e-invitation and collects registrations through one shareable link;
 - turns a later change ("it's too cold, move the acapella set indoors") into a reviewed update on that **same** link;
@@ -23,7 +23,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS) by team **chmod 777**.
 | Design | Drops in photos and short videos. The AI looks at them and builds the page: a theme (Classic, Poster, Summit, Night or Editorial), accent colour, cover and a Hinge-style gallery of photos and prompt cards. Everything can be tweaked, and a **Details** form edits the content without chatting. | — |
 | Publish | Reviews the page and publishes it as version 1. | Opens the link and sees the live page. |
 | Invite | Generates an e-invitation (image with a QR code) and emails it. | Registers and notes access needs (step-free, quiet space…). |
-| Change | Describes a change in the same chat. ON Cue computes the exact diff. The AI drafts the notice and per-role crew instructions, and the organizer edits and approves them. | The same link now shows the new venue, highlighted, with an update banner and a spoken announcement. |
+| Change | Describes a change in the same chat. Huddle computes the exact diff. The AI drafts the notice and per-role crew instructions, and the organizer edits and approves them. | The same link now shows the new venue, highlighted, with an update banner and a spoken announcement. |
 | Confirm | Watches acknowledgements arrive: guests 0 / N, crew one by one. | Guests and crew get an email, with the accessibility note only if they asked for it, and tap **Got it**. |
 | Ask | — | Asks the assistant ("Is there a ramp at the new venue?"). It answers only from the published details and says so when it doesn't know. |
 

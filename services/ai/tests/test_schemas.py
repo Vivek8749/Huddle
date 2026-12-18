@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from oncue_ai.llm.json_schema import inline_schema
-from oncue_ai.schemas import AssistResult, EventDetails
+from huddle_ai.llm.json_schema import inline_schema
+from huddle_ai.schemas import AssistResult, EventDetails
 
 
 def test_fixture_round_trips_in_camel_case(festival_json, festival):

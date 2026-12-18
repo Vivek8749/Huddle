@@ -1,4 +1,4 @@
-import type { AssistResponse, ChatMessage } from '@oncue/contracts';
+import type { AssistResponse, ChatMessage } from '@huddle/contracts';
 import { AlertTriangle, Bot, Check, HelpCircle, Send } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button, cx } from '../../../components/ui';

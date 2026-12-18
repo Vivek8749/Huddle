@@ -4,7 +4,7 @@
  */
 import { EventBridgeClient, PutEventsCommand } from '@aws-sdk/client-eventbridge';
 
-export const EVENT_SOURCE = 'oncue.api';
+export const EVENT_SOURCE = 'huddle.api';
 
 export type DomainEvent =
   | { type: 'event.updated'; eventId: string; version: number }

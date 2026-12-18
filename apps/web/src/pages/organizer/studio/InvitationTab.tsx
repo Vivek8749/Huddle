@@ -1,4 +1,4 @@
-import type { Invitation, OrganizerEventView } from '@oncue/contracts';
+import type { Invitation, OrganizerEventView } from '@huddle/contracts';
 import { Download, ExternalLink, Send, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { PalettePicker } from '../../../components/Brand';

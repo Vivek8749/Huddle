@@ -3,7 +3,7 @@
  * "what's on this Friday?") and get answers grounded only in the published details.
  * A daily cap per event and per portal keeps anonymous traffic from draining AI credits.
  */
-import { type AskResponse, AskInput, type EventRecord, type Organization } from '@oncue/contracts';
+import { type AskResponse, AskInput, type EventRecord, type Organization } from '@huddle/contracts';
 import { nowLocal } from '../domain/time.js';
 import { parseBody, tooMany } from '../http/errors.js';
 import type { Deps } from './deps.js';

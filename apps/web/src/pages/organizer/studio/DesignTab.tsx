@@ -14,7 +14,7 @@ import {
   type SiteSection,
   THEME_INFO,
   THEMES,
-} from '@oncue/contracts';
+} from '@huddle/contracts';
 import { ArrowDown, ArrowUp, Check, ImagePlus, Loader2, MessageSquareQuote, Plus, Sparkles, Star, Trash2, Video, X } from 'lucide-react';
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { SitePage, ThemeThumb } from '../../../components/site/SitePage';
