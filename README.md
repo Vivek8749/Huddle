@@ -1,0 +1,117 @@
+# ON Cue
+
+**One link guests can trust, even when plans change.**
+
+ON Cue is an AI-assisted event manager built on AWS. Each organization (a club, department or company) gets its own branded **events portal** on the shared platform, at `oncue.app/<org>`, the way companies each get a careers site on Workday. Every event lives at `/<org>/<event>`, and both pages have a **helper assistant** guests can ask in plain language.
+
+An organizer describes the event in plain language. The assistant drafts a structured event page, which the organizer reviews and publishes. ON Cue then:
+
+- generates an e-invitation and collects registrations through one shareable link;
+- turns a later change ("it's too cold, move the acapella set indoors") into a reviewed update on that **same** link;
+- sends each guest and crew member the notice that applies to them, and shows the organizer who has confirmed it.
+
+Built for **Winter Hacks** (WeMakeDevs × AWS) by team **chmod 777**.
+
+<!-- Add the demo video link and a screenshot here once recorded. -->
+
+## What it does
+
+| Step | Organizer | Guest / crew |
+|---|---|---|
+| Set up | Creates the organization's portal (name, address, brand colours). Teammates join with a code. | Browses the portal: upcoming events, search, "Ask us anything". |
+| Create | Chats with the assistant. It drafts the schedule, venues, entrances and access details. | — |
+| Design | Drops in photos and short videos. The AI looks at them and builds the page: a theme (Classic, Poster, Summit, Night or Editorial), accent colour, cover and a Hinge-style gallery of photos and prompt cards. Everything can be tweaked, and a **Details** form edits the content without chatting. | — |
+| Publish | Reviews the page and publishes it as version 1. | Opens the link and sees the live page. |
+| Invite | Generates an e-invitation (image with a QR code) and emails it. | Registers and notes access needs (step-free, quiet space…). |
+| Change | Describes a change in the same chat. ON Cue computes the exact diff. The AI drafts the notice and per-role crew instructions, and the organizer edits and approves them. | The same link now shows the new venue, highlighted, with an update banner and a spoken announcement. |
+| Confirm | Watches acknowledgements arrive: guests 0 / N, crew one by one. | Guests and crew get an email, with the accessibility note only if they asked for it, and tap **Got it**. |
+| Ask | — | Asks the assistant ("Is there a ramp at the new venue?"). It answers only from the published details and says so when it doesn't know. |
+
+## Architecture
+
+```
+Browser ── CloudFront ─┬─ S3 (React app)
+                       ├─ /media/* ─ S3 (event photos and videos; uploaded straight from the browser with presigned URLs)
+                       └─ /api/* ─ API Gateway (HTTP API, Cognito JWT on organizer routes)
+                                     └─ Lambda: API (Node.js 22)
+                                          ├─ DynamoDB (single table)
+                                          ├─ Lambda: AI service (Python 3.13) ── Amazon Bedrock (Nova 2 Lite)
+                                          ├─ Amazon Polly (spoken announcements)
+                                          ├─ Amazon Rekognition (screens every upload)
+                                          └─ EventBridge ─ Lambda: notifier (Node.js) ── Amazon SES
+                                                                └─ SQS dead-letter queue
+```
+
+Everything is serverless and pay-per-use, so the stack costs close to nothing while idle. Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Repository layout
+
+```
+apps/web/            React + Vite + Tailwind front end (organizer studio and guest pages)
+packages/contracts/  Shared TypeScript types, zod schemas, the event diff, and date formatting
+services/api/        Node.js API and notifier Lambdas (routes → services → data/integrations)
+services/ai/         Python AI service: prompts, skills and model providers (Bedrock Converse, Anthropic, stub)
+infra/               AWS SAM template and deploy config
+scripts/             dev, build and deploy helpers
+fixtures/            Sample winter-festival event, shared by the Python and Node tests
+docs/                Architecture, demo script and hackathon write-up
+```
+
+## Run it locally (no AWS account needed)
+
+Requires Node.js 22+ and Python 3.11+.
+
+```bash
+npm install
+npm run dev          # AI stub on :8788, API on :8787, web on http://localhost:5173
+```
+
+Local mode swaps each AWS service for a stand-in:
+
+| AWS service | Local stand-in |
+|---|---|
+| DynamoDB | JSON file at `.data/db.json` |
+| SES | HTML emails written to `.data/outbox/` |
+| EventBridge | In-process bus |
+| Cognito | Single dev organizer |
+| Bedrock | Offline stub model |
+
+To use the real model with your AWS credentials, run:
+
+```bash
+AI_PROVIDER=bedrock npm run dev
+```
+
+### Tests
+
+```bash
+npm test             # contracts and API flow tests (vitest) plus AI service tests (pytest)
+npm run typecheck
+```
+
+## Deploy to AWS
+
+Requires the AWS CLI v2 and AWS SAM CLI, with credentials configured. The default region is `us-east-1`.
+
+```bash
+MAIL_FROM=you@example.com ALERT_EMAIL=you@example.com scripts/deploy.sh
+```
+
+The script builds the three code bundles, deploys `infra/template.yaml`, uploads the web app and prints the site URL. Before the demo:
+
+1. Click the Amazon SES verification email sent to `MAIL_FROM`.
+2. While the account is in the SES sandbox, verify every inbox you will send to:
+   `aws sesv2 create-email-identity --email-identity guest@example.com`
+3. Check that Amazon Bedrock model access is enabled for **Amazon Nova 2 Lite** in the region.
+
+To remove everything, run `scripts/destroy.sh`.
+
+### Keeping costs low
+
+These defaults are set with a student account's promotional credits in mind:
+
+- **Model:** Amazon Nova 2 Lite, AWS's own low-cost model (`BEDROCK_MODEL_ID` switches it). A turn sends roughly 3–4k input tokens and caps output at 4k.
+- **AI limits:** 60 assistant calls per event per day and 20 events per organizer. Reasoning is off.
+- **Infrastructure:** no always-on servers, no NAT gateway, no RDS. Lambdas run on arm64 and DynamoDB is on-demand. Logs are kept for 7 days.
+- **Throttling:** API Gateway allows 25 requests per second.
+- **Budget alert:** `ALERT_EMAIL` creates an AWS Budgets alert at 50% of a $10 monthly budget. It counts usage before credits, so it warns early.
