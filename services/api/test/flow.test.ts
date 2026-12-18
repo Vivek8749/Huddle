@@ -19,6 +19,7 @@ import type {
 } from '@huddle/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildRouter } from '../src/app.js';
+import { ApiError } from '../src/http/errors.js';
 import { loadConfig } from '../src/config.js';
 import { buildServices } from '../src/container.js';
 import { FileTable } from '../src/data/file-table.js';
@@ -39,6 +40,7 @@ const festival = JSON.parse(
 /** Mimics the Python service's contract with canned answers. */
 class FakeAi implements AiClient {
   calls: Array<{ action: AiAction; payload: any }> = [];
+  failDesign = false;
   async call<T>(action: AiAction, payload: any): Promise<T> {
     this.calls.push({ action, payload });
     if (action === 'assist') {
@@ -57,6 +59,7 @@ class FakeAi implements AiClient {
       } as T;
     }
     if (action === 'design') {
+      if (this.failDesign) throw new ApiError(502, 'ai_failed', 'The AI service failed. Please try again.');
       const ids = payload.media.map((m: { id: string }) => m.id);
       return {
         reply: 'Went bold.', theme: 'poster', accent: '#ff3366', heroMediaId: ids[0] ?? null,
@@ -127,6 +130,7 @@ async function call<T = any>(method: string, path: string, body?: unknown, user:
 const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 beforeEach(async () => {
+  let testNow = Date.parse('2026-12-20T10:00:00Z');
   ai = new FakeAi();
   mailer = new CaptureMailer();
   bus = new InProcessBus();
@@ -141,7 +145,8 @@ beforeEach(async () => {
     speech: new NoSpeech(),
     storage,
     moderator: new FakeModerator(),
-    now: () => new Date('2026-12-20T10:00:00Z'),
+    // Monotonic timestamps preserve upload order in the media gallery's timestamp sort.
+    now: () => new Date(testNow++),
   });
   bus.subscribe((e) => services.notifications.handle(e));
   router = buildRouter(services);
@@ -383,6 +388,32 @@ describe('page design: photos, videos and themes', () => {
       mediaId: ticket.body.mediaId, kind, contentType, width: 1600, height: 900, durationSec: kind === 'video' ? 12 : null,
     });
   }
+
+  it('rejects oversized design payloads without charging quota or losing media', async () => {
+    const created = await call<AssistResponse>('POST', '/api/events', { text: 'Plan our campus winter festival' });
+    const { id } = created.body.view.event;
+    const thumb = 'x'.repeat(600 * 1024);
+    for (let i = 0; i < 8; i++) expect((await upload(id, 'image', thumb)).status).toBe(201);
+
+    const before = (await call<OrganizerEventView>('GET', `/api/events/${id}`)).body.event.usage.aiCalls;
+    const oversized = await call('POST', `/api/events/${id}/site/design`, {});
+    expect(oversized.status).toBe(413);
+    const after = await call<OrganizerEventView>('GET', `/api/events/${id}`);
+    expect(after.body.event.usage.aiCalls).toBe(before);
+    expect(after.body.media).toHaveLength(8);
+    expect(ai.calls.filter((c) => c.action === 'design')).toHaveLength(0);
+
+  });
+
+  it('charges AI quota when a design model call fails', async () => {
+    const fresh = await call<AssistResponse>('POST', '/api/events', { text: 'Plan a second event' });
+    const freshId = fresh.body.view.event.id;
+    const before = fresh.body.view.event.usage.aiCalls;
+    ai.failDesign = true;
+    const failed = await call('POST', `/api/events/${freshId}/site/design`, {});
+    expect(failed.status).toBe(502);
+    expect((await call<OrganizerEventView>('GET', `/api/events/${freshId}`)).body.event.usage.aiCalls).toBe(before + 1);
+  });
 
   it('uploads media, designs the page with AI, and shows it to guests', async () => {
     const created = await call<AssistResponse>('POST', '/api/events', { text: 'Plan our campus winter festival' });

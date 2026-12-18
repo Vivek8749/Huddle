@@ -29,7 +29,8 @@ export class S3Storage implements MediaStorage {
   private readonly s3: S3Client;
 
   constructor(private readonly bucket: string, region: string) {
-    this.s3 = new S3Client({ region });
+    // Presigned browser PUTs have no SDK-managed body, so avoid signing an empty-body checksum.
+    this.s3 = new S3Client({ region, requestChecksumCalculation: 'WHEN_REQUIRED' });
   }
 
   async uploadTarget(key: string, contentType: string, size: number): Promise<UploadTarget> {

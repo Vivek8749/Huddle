@@ -38,15 +38,23 @@ export class SiteService {
     const details = record.draft ?? record.published;
     if (!details) throw new ApiError(400, 'bad_request', 'Describe the event first.');
     const previous = record.updatedAt;
-    this.events.consumeAiCall(record);
     const media = await this.d.repo.listMedia(record.id);
     const thumbs = await Promise.all(media.map((m) => this.d.storage.read(m.thumbKey)));
-
-    const result = await this.d.ai.call<AiDesign>('design', {
+    const payload = {
       event: details,
       style,
       media: media.map((m, i) => ({ id: m.id, kind: m.kind, width: m.width, height: m.height, image: thumbs[i]!.toString('base64') })),
-    });
+    };
+    // Lambda's synchronous Invoke limit applies to the UTF-8 JSON envelope, including its wrapper.
+    if (Buffer.byteLength(JSON.stringify({ action: 'design', payload }), 'utf8') > 6 * 1024 * 1024) {
+      throw new ApiError(413, 'payload_too_large', 'These thumbnails are too large to send to the AI designer. Remove or replace some large images, then try again. Your media is unchanged and no AI quota was used.');
+    }
+
+    this.events.consumeAiCall(record);
+    await this.events.save(record, previous);
+    const quotaUpdatedAt = record.updatedAt;
+
+    const result = await this.d.ai.call<AiDesign>('design', payload);
 
     record.site = siteFor(
       {
@@ -61,7 +69,7 @@ export class SiteService {
       },
       media,
     );
-    await this.events.save(record, previous);
+    await this.events.save(record, quotaUpdatedAt);
 
     // Describe images for screen readers, without overwriting what the organizer wrote.
     const alt = new Map(result.altTexts.map((a) => [a.mediaId, a.altText]));
