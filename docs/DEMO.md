@@ -16,7 +16,7 @@ The rules require the video to show AWS being used. Record against the deployed 
 | Time | Screen | Say |
 |---|---|---|
 | 0:00–0:12 | Landing page | "Event details live in five places. When plans change, guests and crew act on whichever copy they saw last. Huddle gives every event one link that is always current." |
-| 0:12–0:22 | Organization setup → portal | "Like companies each get a careers site on Workday, every club gets its own events portal on Huddle. Teammates join with a code." |
+| 0:12–0:22 | Sign up → organization setup → organization home | "Sign up and you set up your organization: a name, an address, colours. Every club gets its own events portal, the way companies get a careers site on Workday. Teammates join with a link." |
 | 0:22–0:40 | Dashboard → type the winter festival prompt | "I describe the event the way I'd text a friend. Amazon Bedrock, running Nova 2 Lite from a Python Lambda, drafts a structured page: schedule, venues, entrances, accessibility." Show the "Still missing" questions. |
 | 0:40–1:00 | **Design & photos** tab: drop three festival photos and a clip → **Design my page** → click through the Night and Poster themes | "Now I drop in a few photos, like setting up a dating profile. They go straight to S3 and Amazon Rekognition screens each one. Nova looks at them and designs the page: theme, colours, cover and a gallery with little prompt cards. I can change any of it." |
 | 1:00–1:10 | Publish → Copy guest link → E-invitation tab | "Publish, and that's the link guests keep. It also becomes an invitation card with a QR code, emailed through Amazon SES." |

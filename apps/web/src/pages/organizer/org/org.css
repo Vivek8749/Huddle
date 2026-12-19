@@ -1,18 +1,7 @@
 /* Organization pages. They sit inside .huddle-dashboard and share its type, fields and colours. */
-.org-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.3rem; padding: 1.5rem clamp(1.2rem, 3vw, 2.1rem); border-radius: 1.4rem; background: var(--hd-plum); color: var(--hd-cream); }
-.org-hero > div:not(.org-hero__link) { min-width: 0; flex: 1 1 18rem; }
-.org-hero h1 { margin: .3rem 0 0; font-family: Anton, Impact, sans-serif; font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 400; letter-spacing: -.015em; line-height: 1.06; text-transform: uppercase; overflow-wrap: anywhere; }
-.org-hero p:not(.hd-eyebrow) { max-width: 40rem; margin: .5rem 0 0; color: #fff2d9d9; font-size: .92rem; line-height: 1.5; }
-.org-hero .hd-eyebrow { color: var(--hd-pink); }
-.org-hero__link { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.org-hero__link button, .org-hero__link a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .95rem; border-radius: 99px; background: var(--hd-cream); color: var(--hd-plum); font-size: .8rem; font-weight: 800; text-decoration: none; }
-.org-hero__link a { background: var(--hd-poppy); color: #fff; }
-.org-hero__link :is(button, a):hover { background: var(--hd-butter); color: var(--hd-plum); }
-.org-hero svg { width: 1rem; height: 1rem; }
 
-.org-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.1rem; margin-top: 1.1rem; }
-.org-side { display: grid; gap: 1.1rem; }
-@media (min-width: 900px) { .org-grid { grid-template-columns: minmax(0, 1.6fr) minmax(17rem, 1fr); } }
+.org-top h1 { margin: .3rem 0 0; font-family: Anton, Impact, sans-serif; font-size: clamp(2.3rem, 6vw, 4rem); font-weight: 400; letter-spacing: -.01em; line-height: 1.08; text-transform: uppercase; overflow-wrap: anywhere; }
+.org-top > p:not(.hd-eyebrow) { max-width: 42rem; margin: .6rem 0 0; color: #6d5669; font-size: 1rem; line-height: 1.55; }
 
 .org-panel { display: grid; gap: 1rem; scroll-margin-top: 4.75rem; padding: 1.3rem clamp(1.1rem, 2.4vw, 1.6rem); border: 1px solid #32142f17; border-radius: 1.2rem; background: #fffaf1; }
 .org-panel.is-notice { margin-top: 1.1rem; border-color: transparent; background: var(--hd-butter); }
@@ -20,9 +9,7 @@
 .org-panel h2 svg { width: 1.2rem; height: 1.2rem; flex: none; color: var(--hd-poppy); }
 .org-panel > p { margin: -.5rem 0 0; color: #6d5669; font-size: .87rem; line-height: 1.5; }
 .org-panel.is-notice > p { color: var(--hd-plum); }
-.org-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
 .org-label { margin: 0 0 .4rem; font-size: .76rem; font-weight: 850; }
-.org-hint { margin: .4rem 0 0; color: #78677a; font-size: .76rem; }
 .huddle-dashboard .org-panel :is(input, textarea):disabled { background: #f4ebdf; color: #6d5669; }
 .huddle-dashboard .org-panel textarea { min-height: 7rem; resize: vertical; }
 .org-main { justify-self: start; padding: .7rem 1.4rem !important; border-radius: 99px !important; background: var(--hd-poppy) !important; color: #fff !important; font-weight: 800 !important; }
@@ -30,21 +17,6 @@
 .org-main:disabled { background: #f3e4d6 !important; color: #8a7286 !important; }
 .org-panel.is-notice .org-main { background: var(--hd-plum) !important; }
 .org-panel.is-notice .org-main:disabled { opacity: .5; }
-
-.huddle-dashboard .org-address { display: flex; align-items: center; border: 1px solid #32142f30; border-radius: .65rem; background: #fffdf9; font-size: .87rem; }
-.org-address:focus-within { border-color: var(--hd-poppy); box-shadow: 0 0 0 3px #fa461f20; }
-.org-address > span { overflow: hidden; max-width: 55%; padding-left: .85rem; color: #78677a; text-overflow: ellipsis; white-space: nowrap; }
-.huddle-dashboard .org-panel .org-address input { min-width: 0; flex: 1; padding-left: 0; border: 0; box-shadow: none; background: none; }
-
-.org-code { display: flex; align-items: center; gap: .6rem; }
-.org-code code { padding: .4rem .9rem; border: 2px dashed #32142f40; border-radius: .6rem; background: #fffdf9; font-family: ui-monospace, monospace; font-size: 1.15rem; letter-spacing: .14em; }
-.org-code button { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem; border-radius: 99px; font-size: .8rem; font-weight: 800; }
-.org-code button:hover { background: var(--hd-butter); }
-.org-code svg { width: .95rem; height: .95rem; }
-.huddle-dashboard .org-panel .org-join { font-family: ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; }
-.org-members { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; font-size: .87rem; }
-.org-members li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.org-members li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .org-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .6rem; }
 .org-events button { display: flex; min-width: 0; align-items: center; gap: .7rem; padding: .7rem .8rem; border: 1px solid #32142f26; border-radius: .9rem; background: #fffdf9; color: var(--hd-plum); text-align: left; opacity: .75; }

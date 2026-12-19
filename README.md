@@ -18,7 +18,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS) by team **chmod 777**.
 
 | Step | Organizer | Guest / crew |
 |---|---|---|
-| Set up | Creates the organization's portal (name, address, brand colours). Teammates join with a code. | Browses the portal: upcoming events, search, "Ask us anything". |
+| Set up | Sets up an organization right after signing up (name, address, brand colours), or joins one with a teammate's invite link or code. `/app` is then the organization's home: what's next, what needs doing, and every event. | Browses the portal: upcoming events, search, "Ask us anything". |
 | Create | Chats with the assistant. It drafts the schedule, venues, entrances and access details. | — |
 | Design | Drops in photos and short videos. The AI looks at them and builds the page: a theme (Classic, Poster, Summit, Night or Editorial), accent colour, cover and a Hinge-style gallery of photos and prompt cards. Everything can be tweaked, and a **Details** form edits the content without chatting. Headers designed in Canva or Figma can be [imported](docs/CUSTOM-DESIGN.md). | — |
 | Publish | Reviews the page and publishes it as version 1. | Opens the link and sees the live page. |
@@ -50,7 +50,7 @@ Everything is serverless and pay-per-use, so the stack costs close to nothing wh
 apps/web/            React + Vite + Tailwind front end (organizer studio and guest pages)
 packages/contracts/  Shared TypeScript types, zod schemas, the event diff, and date formatting
 services/api/        Node.js API and notifier Lambdas (routes → services → data/integrations)
-services/ai/         Python AI service: prompts, skills and model providers (Bedrock Converse, Anthropic, stub)
+services/ai/         Python AI service: prompts, skills and model providers (Bedrock Converse, Anthropic, Ollama, stub)
 integrations/        Figma plugin for custom page designs
 infra/               AWS SAM template and deploy config
 scripts/             dev, build and deploy helpers
@@ -66,6 +66,10 @@ Requires Node.js 22+ and Python 3.11+.
 npm install
 npm run dev          # AI stub on :8788, API on :8787, web on http://localhost:5173
 ```
+
+For local AI, run `npm run dev:qwen` with Ollama serving `qwen3.5:4b`. Open
+[the local Qwen app](http://127.0.0.1:5174) and create a local account. This instance uses
+`.data/qwen/` so you can run it alongside the demo. See [local AI and guest questions](docs/LOCAL-AI.md).
 
 Local mode swaps each AWS service for a stand-in:
 

@@ -1,0 +1,9 @@
+.palette-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .6rem; }
+.palette-picker button { position: relative; display: flex; min-height: 4.6rem; align-items: flex-end; padding: .6rem .75rem; border-radius: .85rem; background: linear-gradient(135deg, var(--org-bg), var(--org-bg2)); color: var(--org-ink); font-size: .84rem; font-weight: 800; text-transform: capitalize; cursor: pointer; transition: transform .18s; }
+.palette-picker button::before { position: absolute; top: .7rem; left: .75rem; width: 1.5rem; height: .35rem; border-radius: 99px; background: var(--org-accent); content: ''; }
+.palette-picker button:hover:not(:disabled) { transform: translateY(-3px); }
+.palette-picker button:focus-visible { outline: 3px solid #fa461f; outline-offset: 2px; }
+.palette-picker button[aria-pressed='true'] { box-shadow: 0 0 0 3px #fffaf1, 0 0 0 6px #fa461f; }
+.palette-picker button:disabled { cursor: default; opacity: .65; }
+.palette-picker svg { position: absolute; top: .55rem; right: .6rem; width: 1.1rem; height: 1.1rem; color: var(--org-accent); }
+@media (prefers-reduced-motion: reduce) { .palette-picker button { transition: none; } }

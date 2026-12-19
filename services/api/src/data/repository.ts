@@ -19,6 +19,8 @@
  */
 import {
   type ChatMessage,
+  type DraftChange,
+  type GuestQuestion,
   currentTimezone,
   type Delivery,
   type DeliveryKind,
@@ -107,6 +109,24 @@ export class Repository {
     return item ? { orgId: String(item.orgId), role: item.role as OrgMember['role'] } : undefined;
   }
 
+  async setMemberRole(member: OrgMember): Promise<void> {
+    await this.table.put({ PK: `USER#${member.userId}`, SK: 'MEMBERSHIP', orgId: member.orgId, role: member.role });
+    await this.table.put({ PK: `ORG#${member.orgId}`, SK: `MEMBER#${member.userId}`, ...member });
+  }
+
+  /** The membership goes first: it is what grants access. */
+  async removeMember(orgId: string, userId: string): Promise<void> {
+    await this.table.delete(`USER#${userId}`, 'MEMBERSHIP');
+    await this.table.delete(`ORG#${orgId}`, `MEMBER#${userId}`);
+  }
+
+  /** Give the organization a new join code. The old one stops working. */
+  async replaceJoinCode(org: Organization, joinCode: string): Promise<void> {
+    await this.table.put({ PK: `ORGCODE#${joinCode}`, SK: 'ORGCODE', orgId: org.id }, { ifNotExists: true });
+    await this.saveOrganization({ ...org, joinCode });
+    await this.table.delete(`ORGCODE#${org.joinCode}`, 'ORGCODE');
+  }
+
   async listMembers(orgId: string): Promise<OrgMember[]> {
     return (await this.table.query(`ORG#${orgId}`, 'MEMBER#'))
       .map((i) => strip<OrgMember>(i)!)
@@ -123,14 +143,16 @@ export class Repository {
 
   // ── events ────────────────────────────────────────────────────────────────
 
-  async createEvent(record: EventRecord): Promise<void> {
+  async createEvent(record: EventRecord, source: DraftChange['source'] = 'manual'): Promise<void> {
     try {
       await this.table.put({ PK: `SLUG#${record.slug}`, SK: 'SLUG', eventId: record.id }, { ifNotExists: true });
     } catch (err) {
       if (err instanceof ConditionFailedError) throw new DuplicateError(`slug ${record.slug} is taken`);
       throw err;
     }
-    await this.table.put(this.eventItem(record), { ifNotExists: true });
+    await this.table.put(this.eventItem(record), { ifNotExists: true, history: this.historyItem(record.id, {
+      at: record.createdAt, source, actor: record.ownerId, title: record.draft?.title ?? '', created: true, changes: [],
+    }) });
   }
 
   async getEvent(id: string): Promise<EventRecord | undefined> {
@@ -153,13 +175,57 @@ export class Repository {
   }
 
   /** Save with optimistic locking on `updatedAt`, so two tabs can't overwrite each other. */
-  async saveEvent(record: EventRecord, expectedUpdatedAt: string): Promise<void> {
+  async saveEvent(record: EventRecord, expectedUpdatedAt: string, change?: DraftChange): Promise<void> {
     try {
-      await this.table.put(this.eventItem(record), { ifMatch: { attr: 'updatedAt', value: expectedUpdatedAt } });
+      await this.table.put(this.eventItem(record), {
+        ifMatch: { attr: 'updatedAt', value: expectedUpdatedAt },
+        history: change && this.historyItem(record.id, change),
+      });
     } catch (err) {
       if (err instanceof ConditionFailedError) throw new StaleWriteError('event changed since it was read');
       throw err;
     }
+  }
+
+  private historyItem(id: string, change: DraftChange): Item {
+    return { PK: eventPK(id), SK: `HISTORY#${change.at}`, ...change };
+  }
+
+  async draftHistory(id: string): Promise<DraftChange[]> {
+    return (await this.table.query(eventPK(id), 'HISTORY#')).reverse().map(i => strip<DraftChange>(i)!);
+  }
+
+  async addQuestion(scope: string, question: GuestQuestion, token: string) {
+    await this.table.put({ PK: scope, SK: `QUESTION#${question.id}`, ...question, token, state: 'open' }, { ifNotExists: true });
+  }
+
+  async question(scope: string, id: string) {
+    return strip<GuestQuestion & { token: string; state: string }>(await this.table.get(scope, `QUESTION#${id}`));
+  }
+
+  async questions(scope: string): Promise<GuestQuestion[]> {
+    return (await this.table.query(scope, 'QUESTION#')).map(item => {
+      const { token, state, ...question } = strip<GuestQuestion & { token: string; state: string }>(item)!;
+      return question;
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async answerQuestion(scope: string, question: GuestQuestion & { token: string }) {
+    try {
+      await this.table.put({ PK: scope, SK: `QUESTION#${question.id}`, ...question, state: 'answered' },
+        { ifMatch: { attr: 'state', value: 'open' } });
+    } catch (err) {
+      if (err instanceof ConditionFailedError) throw new StaleWriteError();
+      throw err;
+    }
+  }
+
+  async setCrewAccess(id: string, staffId: string, token: string) {
+    await this.table.put({ PK: eventPK(id), SK: `INBOX#${staffId}`, token });
+  }
+
+  async crewAccess(id: string, staffId: string) {
+    return (await this.table.get(eventPK(id), `INBOX#${staffId}`))?.token;
   }
 
   async deleteEvent(record: EventRecord): Promise<void> {

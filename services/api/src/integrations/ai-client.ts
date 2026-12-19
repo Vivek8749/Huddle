@@ -51,7 +51,7 @@ export class HttpAiClient implements AiClient {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(190_000),
       });
     } catch (err) {
       console.error('AI service unreachable', err);

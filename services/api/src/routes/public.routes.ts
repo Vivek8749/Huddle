@@ -9,7 +9,26 @@ const open = { auth: false };
 export function registerPublicRoutes(router: Router, s: Services): void {
   const { config } = s.deps;
 
+  for (const kind of ['events', 'orgs'] as const) {
+    const scope = async (slug: string) => kind === 'events'
+      ? `EVENT#${(await s.publicView.requirePublished(slug)).id}`
+      : `ORG#${(await s.orgs.requirePublic(slug)).id}`;
+    const path = `/api/public/${kind}/:slug/questions`;
+    router.add('POST', path, async req =>
+      json(201, await s.questions.forward(await scope(req.params.slug!), req.body)), open)
+      .add('POST', path + '/status', async req =>
+        json(200, await s.questions.status(await scope(req.params.slug!), req.body)), open);
+  }
+
   router
+    .add('POST', '/api/public/crew/:id/questions', async req => {
+      await s.questions.crew(req.params.id!, req.body);
+      return json(200, await s.deps.repo.questions(`EVENT#${req.params.id}`));
+    }, open)
+    .add('POST', '/api/public/crew/:id/questions/:qid', async req => {
+      const member = await s.questions.crew(req.params.id!, req.body);
+      return json(200, await s.questions.answer(`EVENT#${req.params.id}`, req.params.qid!, req.body, member.name));
+    }, open)
     .add('GET', '/api/health', async () => json(200, { ok: true }), open)
     .add('GET', '/api/config', async () => {
       const body: ClientConfig = {

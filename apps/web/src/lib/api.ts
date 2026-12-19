@@ -1,6 +1,9 @@
 import type {
   AckView,
   AskResponse,
+  Receipt,
+  GuestQuestion,
+  DraftChange,
   AskTurn,
   AssistResponse,
   CreateOrganizationBody,
@@ -15,6 +18,8 @@ import type {
   EventSummary,
   Invitation,
   OrganizationBody,
+  OrgInviteView,
+  OrgRole,
   OrganizerEventView,
   OrganizerOrgView,
   Palette,
@@ -67,19 +72,41 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 const enc = encodeURIComponent;
 
+export type CrewAccess = { staffId: string; token: string };
+export type QuestionPage = { kind: 'events' | 'orgs'; slug: string };
+const publicQuestions = (page: QuestionPage) => `/public/${page.kind}/${enc(page.slug)}/questions`;
+const inboxPath = (eventId?: string) => eventId ? `/events/${enc(eventId)}/questions` : '/org/questions';
+
 export const api = {
+  history: (id: string) => request<DraftChange[]>('GET', `/events/${enc(id)}/history`),
+  forward: (page: QuestionPage, question: string) =>
+    request<Receipt>('POST', publicQuestions(page), { question, consent: true }),
+  status: (page: QuestionPage, receipt: Receipt) =>
+    request<GuestQuestion>('POST', publicQuestions(page) + '/status', receipt),
+  questions: (id?: string, crew?: CrewAccess) => crew && id
+    ? request<GuestQuestion[]>('POST', `/public/crew/${enc(id)}/questions`, crew)
+    : request<GuestQuestion[]>('GET', inboxPath(id)),
+  answer: (qid: string, answer: string, id?: string, crew?: CrewAccess) =>
+    request('POST', (crew && id ? `/public/crew/${enc(id)}/questions` : inboxPath(id)) + '/' + enc(qid), { ...crew, answer }),
+  crewAccess: (id: string, staffId: string) =>
+    request<{ token: string }>('POST', `/events/${enc(id)}/staff/${enc(staffId)}/inbox`, {}),
+
   // organization
   getOrg: () => request<OrganizerOrgView>('GET', '/org'),
   createOrg: (body: CreateOrganizationBody) => request<OrganizerOrgView>('POST', '/org', body),
   updateOrg: (body: OrganizationBody) => request<OrganizerOrgView>('PUT', '/org', body),
   /** Lists personal events on the organization's portal and shares them with teammates. */
   addOrgEvents: (eventIds: string[]) => request<{ events: EventSummary[] }>('POST', '/org/events', { eventIds }),
+  orgInvite: (code: string) => request<OrgInviteView>('GET', `/org/invites/${enc(code)}`),
+  newJoinCode: () => request<OrganizerOrgView>('POST', '/org/code'),
+  setMemberRole: (userId: string, role: OrgRole) => request<OrganizerOrgView>('PUT', `/org/members/${enc(userId)}`, { role }),
+  /** Removes a teammate, or yourself to leave. */
+  removeMember: (userId: string) => request<OrganizerOrgView>('DELETE', `/org/members/${enc(userId)}`),
   joinOrg: (code: string) => request<OrganizerOrgView>('POST', '/org/join', { code }),
 
   // organizer
   listEvents: () => request<{ events: EventSummary[] }>('GET', '/events').then((r) => r.events),
-  createEvent: (text: string, scope: 'personal' | 'organization' = 'personal') =>
-    request<AssistResponse>('POST', '/events', { text, scope }),
+  createEvent: (text: string) => request<AssistResponse>('POST', '/events', { text }),
   createManualEvent: (body: CreateEventBody) => request<{ view: OrganizerEventView }>('POST', '/events', body),
   getEvent: (id: string) => request<OrganizerEventView>('GET', `/events/${enc(id)}`),
   deleteEvent: (id: string) => request<{ deleted: boolean }>('DELETE', `/events/${enc(id)}`),

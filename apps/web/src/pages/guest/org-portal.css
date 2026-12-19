@@ -9,7 +9,7 @@
   --ask-ink-hover: #54284f;
   --ask-paper: var(--op-cream);
   display: flex;
-  min-height: 100vh;
+  min-height: calc(var(--site-vh, 1vh) * 100);
   flex-direction: column;
   background: var(--op-cream);
   color: var(--op-plum);

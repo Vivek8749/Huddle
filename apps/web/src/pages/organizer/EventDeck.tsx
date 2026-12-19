@@ -25,15 +25,12 @@ import {
   Sunset,
   Tent,
   Trees,
-  UserRound,
 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { inkOn } from '../../components/site/themes';
 import { Button, cx, ErrorNote } from '../../components/ui';
 import { api } from '../../lib/api';
 import './event-deck.css';
-
-type Scope = 'personal' | 'organization';
 
 interface Kind {
   key: string;
@@ -97,13 +94,7 @@ function upcomingDays(count: number) {
   return Array.from({ length: count }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i + 1));
 }
 
-export function EventDeck({
-  organizationName,
-  onCreated,
-}: {
-  organizationName: string | null;
-  onCreated: (view: OrganizerEventView) => void;
-}) {
+export function EventDeck({ onCreated }: { onCreated: (view: OrganizerEventView) => void }) {
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<Kind | null>(null);
   const [title, setTitle] = useState('');
@@ -114,7 +105,6 @@ export function EventDeck({
   const [venue, setVenue] = useState('');
   const [extras, setExtras] = useState<string[]>([]);
   const [note, setNote] = useState('');
-  const [scope, setScope] = useState<Scope>('personal');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [days] = useState(() => upcomingDays(28));
@@ -158,7 +148,6 @@ export function EventDeck({
       venue: hasVenue || undefined,
       indoor: hasVenue ? place === 'indoor' : undefined,
       description: description || undefined,
-      scope: organizationName ? scope : 'personal',
     };
     try {
       let { view } = await api.createManualEvent(body);
@@ -361,20 +350,6 @@ export function EventDeck({
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
-      {organizationName && (
-        <div className="deck-grid deck-scope" role="group" aria-label="Where should it live?">
-          <button type="button" className="deck-tile" aria-pressed={scope === 'personal'} onClick={() => setScope('personal')}>
-            <UserRound />
-            <b>My events</b>
-            <small>Just on your dashboard</small>
-          </button>
-          <button type="button" className="deck-tile" aria-pressed={scope === 'organization'} onClick={() => setScope('organization')}>
-            <Building2 />
-            <b>{organizationName}</b>
-            <small>On your organization’s portal</small>
-          </button>
-        </div>
-      )}
     </div>,
   ];
 

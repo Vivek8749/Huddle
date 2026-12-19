@@ -14,7 +14,7 @@ from .schemas import AssistResult, EventDetails, Location
 TBA_ID = "venue-to-be-confirmed"
 TBA_NAME = "Venue to be confirmed"
 
-_WORD = re.compile(r"[a-z0-9]+")
+_WORD = re.compile(r"[^\W_]+")
 # Words that say what kind of place it is, not which place. Matching only on these proves nothing.
 _FILLER = {"the", "a", "an", "of", "and", "at", "in", "on", "to", "for", "our", "my"}
 _GENERIC = {
@@ -70,7 +70,13 @@ def enforce_venue_grounding(result: AssistResult, current: EventDetails | None, 
     event = result.event
     if event is None:
         return result
-    known = {loc.id for loc in current.locations} if current else set()
+    known = {loc.id: loc for loc in current.locations} if current else {}
+    for index, loc in enumerate(event.locations):
+        previous = known.get(loc.id)
+        if previous and loc.name != previous.name and not is_grounded(loc.name, said):
+            event.locations[index] = previous.model_copy(deep=True)
+            result.reply = f'I kept "{previous.name}". Please confirm the new venue name.'
+            result.change_summary = []
     invented = [loc for loc in event.locations if loc.id not in known and not is_grounded(loc.name, said)]
     if not invented:
         return result

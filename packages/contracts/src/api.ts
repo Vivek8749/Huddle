@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Change } from './diff.js';
 import { type EventDetails, type Palette, PaletteSchema } from './event.js';
 import { localDateTime } from './event.js';
-import type { PublicMedia, SiteDesign } from './site.js';
+import type { PublicMedia, SiteDesign, Theme } from './site.js';
 import { currentTimezone } from './timezone.js';
 
 // ── Accessibility needs guests can flag at registration ────────────────────
@@ -176,7 +176,9 @@ export const JoinOrganizationInput = z.object({
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{8}$/, 'Join codes are 8 letters and numbers'),
 });
 
-export type OrgRole = 'owner' | 'member';
+export const OrgRoleSchema = z.enum(['owner', 'member']);
+export type OrgRole = z.infer<typeof OrgRoleSchema>;
+export const MemberRoleInput = z.object({ role: OrgRoleSchema });
 
 export interface Organization {
   id: string;
@@ -256,6 +258,7 @@ export const CreateEventInput = z.object({
   /** Whether the venue is indoors; guests see it as a label on the place. */
   indoor: z.boolean().optional(),
   description: z.string().trim().max(4000).optional(),
+  /** Events belong to the organizer's organization unless this says otherwise. */
   scope: CreateEventScopeSchema.optional(),
 }).refine((v) => Date.parse(`${v.endsAt}:00Z`) > Date.parse(`${v.startsAt}:00Z`), {
   message: 'End time must be after start time',
@@ -319,6 +322,7 @@ export type StaffInput = z.infer<typeof StaffInput>;
 // ── Responses ───────────────────────────────────────────────────────────────
 
 export interface EventSummary {
+  openQuestions: number;
   id: string;
   slug: string;
   orgSlug: string | null;
@@ -326,6 +330,19 @@ export interface EventSummary {
   status: EventStatus;
   version: number;
   startsAt: string | null;
+  endsAt: string | null;
+  /** The event is over, going by the clock where it takes place. */
+  past: boolean;
+  venue: string | null;
+  theme: Theme;
+  accent: string;
+  /** The page's main photo, if it has one. */
+  coverUrl: string | null;
+  /** People registered, counting everyone in each party. */
+  guests: number;
+  capacity: number | null;
+  /** Organizer who created it. */
+  ownerId: string;
   hasUnpublishedChanges: boolean;
   updatedAt: string;
 }
@@ -370,10 +387,18 @@ export interface UpdateStats {
 }
 
 export interface OrganizerOrgView {
+  /** The signed-in organizer, to find themselves among the members. */
+  userId: string;
   organization: Organization | null;
   role: OrgRole | null;
   members: OrgMember[];
   portalUrl: string | null;
+}
+
+/** What someone with a join code sees before they join. */
+export interface OrgInviteView {
+  organization: PublicOrganization;
+  members: number;
 }
 
 /** One card on an organization's public portal. */

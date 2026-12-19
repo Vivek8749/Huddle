@@ -71,7 +71,7 @@ export class AssistantService {
     };
     for (let attempt = 0; ; attempt++) {
       try {
-        await this.d.repo.createEvent(record);
+        await this.d.repo.createEvent(record, 'assistant');
         break;
       } catch (err) {
         if (!(err instanceof DuplicateError) || attempt >= 3) throw err;
@@ -84,7 +84,7 @@ export class AssistantService {
   }
 
   /** Later messages edit the existing draft. AI failures become a chat reply, not a crash. */
-  async sendMessage(record: EventRecord, text: string): Promise<AssistResponse> {
+  async sendMessage(record: EventRecord, text: string, actor: string): Promise<AssistResponse> {
     const previous = record.updatedAt;
     this.events.consumeAiCall(record);
     const history = (await this.d.repo.listMessages(record.id))
@@ -116,8 +116,12 @@ export class AssistantService {
     }
 
     const draft = result.event ? this.validated(result.event) : null;
-    if (draft) record.draft = draft;
-    await this.events.save(record, previous);
+    if (draft) {
+      if (record.draft) draft.invitation = record.draft.invitation;
+      result.changeSummary = await this.events.editDraft(record, draft, 'assistant', actor);
+    } else {
+      await this.events.save(record, previous);
+    }
     const [userMessage, assistantMessage] = this.messages(record.id, text, draft ? result : { ...result, changeSummary: [] });
     await this.d.repo.addMessages([userMessage, assistantMessage]);
     return { userMessage, assistantMessage, view: await this.events.view(record) };

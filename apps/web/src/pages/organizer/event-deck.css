@@ -78,7 +78,6 @@
 
 .deck-times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .deck-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.deck-scope { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .deck-tile { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .9rem; border: 1px solid rgb(50 20 47 / .14); border-radius: .95rem; background: #fffdf9; text-align: left; transition: transform .18s, background .18s; }
 .deck-tile:hover { transform: translateY(-3px); border-color: var(--poppy); }
 .deck-tile svg { width: 1.4rem; height: 1.4rem; margin-bottom: .35rem; color: var(--poppy); }
@@ -146,7 +145,7 @@
   .deck-kind { aspect-ratio: 1; }
   .deck-kind-icon { top: .55rem; left: .55rem; width: 1.8rem; height: 1.8rem; }
   .deck-kind-text { padding: .7rem; }
-  .deck-ideas, .deck-places, .deck-scope { grid-template-columns: minmax(0, 1fr); }
+  .deck-ideas, .deck-places { grid-template-columns: minmax(0, 1fr); }
   .deck-idea { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

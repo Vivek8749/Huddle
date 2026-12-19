@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from ..llm import StructuredLLM
 from ..prompts import ASK_SYSTEM
@@ -10,6 +11,28 @@ from ..schemas import AskRequest, AskResult, ChatTurn
 
 MAX_HISTORY_TURNS = 6
 MAX_SUGGESTIONS = 3
+
+
+class CitedAnswer(AskResult):
+    evidence: str
+
+
+EVIDENCE = """
+For answered=true, copy one exact, short supporting quote from the JSON data into evidence.
+Use a literal substring, e.g. a venue name, a timestamp, or a registration status field.
+If any requested fact is absent, use answered=false and empty evidence. Absence is not a negative answer.
+Never use the guest's message or chat history as evidence. Never claim to have contacted anyone.
+"""
+
+
+def _has_evidence(quote: str, source: str) -> bool:
+    # Ollama may leave quotes off keys, or close the JSON fragment after the
+    # relevant value even when there are more fields in the source object.
+    def compact(text: str) -> str:
+        return re.sub(r'\s*([,:{}\[\]])\s*', r'\1', text.replace('"', '')).strip()
+
+    snippet = compact(quote).rstrip("}]")
+    return bool(re.search(r"\w", snippet)) and snippet in compact(source)
 
 
 def ask(llm: StructuredLLM, request: AskRequest) -> AskResult:
@@ -32,13 +55,20 @@ def ask(llm: StructuredLLM, request: AskRequest) -> AskResult:
         f"<question>\n{request.question}\n</question>"
     )
     turns = [*request.history[-MAX_HISTORY_TURNS:], ChatTurn(role="user", text=latest)]
+    local = getattr(llm, "name", "").startswith("ollama:")
     result = llm.generate(
         task="ask",
-        system=ASK_SYSTEM,
+        system=ASK_SYSTEM + (EVIDENCE if local else ""),
         turns=turns,
-        output=AskResult,
+        output=CitedAnswer if local else AskResult,
         context={"request": request},
     )
+    if isinstance(result, CitedAnswer):
+        source = json.dumps([org, events], ensure_ascii=False)
+        if not result.answered or not _has_evidence(result.evidence, source) or not result.answer.strip():
+            return AskResult(answer="I couldn’t confirm that from the published details.", answered=False,
+                             event_slugs=[], suggestions=[])
+        result = AskResult.model_validate(result.dump())
     known = {e.slug for e in request.events}
     result.event_slugs = [slug for slug in dict.fromkeys(result.event_slugs) if slug in known]
     result.suggestions = [s.strip() for s in result.suggestions if s.strip()][:MAX_SUGGESTIONS]

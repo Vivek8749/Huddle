@@ -4,10 +4,10 @@
  */
 import { type EventCard, formatRange, PALETTE_COLORS, type PublicOrgView } from '@huddle/contracts';
 import { CalendarDays, ChevronRight, Globe, Mail, MapPin, MessageCircleQuestion, Search } from 'lucide-react';
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { AskAssistant } from '../../components/AskAssistant';
-import { OrgLogo } from '../../components/Brand';
+import { brandVars, OrgLogo } from '../../components/Brand';
 import { Spinner } from '../../components/ui';
 import { ApiError, api } from '../../lib/api';
 import { useLoad } from '../../lib/hooks';
@@ -33,13 +33,31 @@ export function OrgPortalPage() {
   if (!data) return null;
 
   const { organization: org } = data;
-  const c = PALETTE_COLORS[org.palette];
   const titles = new Map(data.events.map((e) => [e.slug, e.title]));
 
-  const brand = { '--org-bg': c.bg, '--org-bg2': c.bg2, '--org-ink': c.ink, '--org-accent': c.accent, '--org-muted': c.muted } as CSSProperties;
-
   return (
-    <div className="org-portal" style={brand}>
+    <PortalView view={data} onAsk={() => setAskOpen(true)}>
+      <AskAssistant
+        key={org.slug}
+        page={{ kind: 'orgs', slug: org.slug }}
+        title={`Ask ${org.name}`}
+        subtitle="About any of these events"
+        starters={["What's coming up next?", 'Which events have step-free access?', 'How do I register?']}
+        ask={(q, history) => api.askOrg(org.slug, q, history)}
+        linkFor={(slug) => (titles.has(slug) ? { title: titles.get(slug)!, href: eventPath(slug, org.slug) } : null)}
+        accent={PALETTE_COLORS[org.palette].accent}
+        open={askOpen}
+        onOpenChange={setAskOpen}
+      />
+    </PortalView>
+  );
+}
+
+/** The portal itself, also shown to organizers as a preview while they edit it. */
+export function PortalView({ view, onAsk, children }: { view: PublicOrgView; onAsk?: () => void; children?: ReactNode }) {
+  const org = view.organization;
+  return (
+    <div className="org-portal" style={brandVars(org.palette)}>
       <header className="op-hero">
         <div className="op-wrap">
           <div className="op-brand">
@@ -51,12 +69,12 @@ export function OrgPortalPage() {
           </div>
           {org.tagline && <p className="op-tagline">{org.tagline}</p>}
           <div className="op-actions">
-            <button type="button" onClick={() => setAskOpen(true)}>
+            <button type="button" onClick={onAsk}>
               <MessageCircleQuestion aria-hidden /> Ask about our events
             </button>
             {org.website && (
               <a href={org.website} target="_blank" rel="noreferrer">
-                <Globe aria-hidden /> {new URL(org.website).host}
+                <Globe aria-hidden /> {hostOf(org.website)}
               </a>
             )}
             {org.contactEmail && (
@@ -69,7 +87,7 @@ export function OrgPortalPage() {
       </header>
 
       <main className="op-wrap op-main">
-        <EventList view={data} />
+        <EventList view={view} />
         <aside className="op-side">
           {org.about && (
             <section className="op-note">
@@ -88,18 +106,18 @@ export function OrgPortalPage() {
         {org.name} events · Powered by <Link to="/">Huddle</Link>
       </footer>
 
-      <AskAssistant
-        title={`Ask ${org.name}`}
-        subtitle="About any of these events"
-        starters={["What's coming up next?", 'Which events have step-free access?', 'How do I register?']}
-        ask={(q, history) => api.askOrg(org.slug, q, history)}
-        linkFor={(slug) => (titles.has(slug) ? { title: titles.get(slug)!, href: eventPath(slug, org.slug) } : null)}
-        accent={c.accent}
-        open={askOpen}
-        onOpenChange={setAskOpen}
-      />
+      {children}
     </div>
   );
+}
+
+/** An organizer may be halfway through typing the address in the preview. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
 }
 
 function EventList({ view }: { view: PublicOrgView }) {

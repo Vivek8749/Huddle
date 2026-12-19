@@ -16,6 +16,10 @@ export function registerOrganizerRoutes(router: Router, s: Services): void {
     .add('POST', '/api/org', async (req) => json(201, await s.orgs.create(req.user!, req.body)), auth)
     .add('PUT', '/api/org', async (req) => json(200, await s.orgs.update(req.user!, req.body)), auth)
     .add('POST', '/api/org/events', async (req) => json(200, { events: await s.events.addToOrganization(req.user!, req.body) }), auth)
+    .add('GET', '/api/org/invites/:code', async (req) => json(200, await s.orgs.invite(req.params.code!)), auth)
+    .add('POST', '/api/org/code', async (req) => json(200, await s.orgs.newCode(req.user!)), auth)
+    .add('PUT', '/api/org/members/:userId', async (req) => json(200, await s.orgs.setRole(req.user!, req.params.userId!, req.body)), auth)
+    .add('DELETE', '/api/org/members/:userId', async (req) => json(200, await s.orgs.removeMember(req.user!, req.params.userId!)), auth)
     .add('POST', '/api/org/join', async (req) => json(200, await s.orgs.join(req.user!, req.body)), auth)
 
     .add('GET', '/api/events', async (req) => json(200, { events: await s.events.list(req.user!) }), auth)
@@ -34,16 +38,31 @@ export function registerOrganizerRoutes(router: Router, s: Services): void {
       return json(200, { deleted: true });
     }, auth)
 
+    .add('GET', '/api/events/:id/history', async (req) =>
+      json(200, await s.deps.repo.draftHistory((await owned(req)).id)), auth)
+
+    .add('GET', '/api/events/:id/questions', async req =>
+      json(200, await s.deps.repo.questions(`EVENT#${(await owned(req)).id}`)), auth)
+    .add('POST', '/api/events/:id/questions/:qid', async req =>
+      json(200, await s.questions.answer(`EVENT#${(await owned(req)).id}`, req.params.qid!, req.body, 'Organizer')), auth)
+    .add('POST', '/api/events/:id/staff/:staffId/inbox', async req =>
+      json(201, await s.questions.issueAccess((await owned(req)).id, req.params.staffId!)), auth)
+    .add('GET', '/api/org/questions', async req =>
+      json(200, await s.deps.repo.questions(`ORG#${(await s.orgs.requireMembership(req.user!)).org.id}`)), auth)
+    .add('POST', '/api/org/questions/:qid', async req =>
+      json(200, await s.questions.answer(`ORG#${(await s.orgs.requireMembership(req.user!)).org.id}`,
+        req.params.qid!, req.body, 'Organizer')), auth)
+
     // assistant chat
     .add('GET', '/api/events/:id/messages', async (req) => json(200, { messages: await s.assistant.history(await owned(req)) }), auth)
     .add('POST', '/api/events/:id/messages', async (req) => {
       const { text } = parseBody(SendMessageInput, req.body);
-      return json(200, await s.assistant.sendMessage(await owned(req), text));
+      return json(200, await s.assistant.sendMessage(await owned(req), text, req.user!.id));
     }, auth)
 
     // draft editing and publishing
-    .add('PUT', '/api/events/:id/draft', async (req) => json(200, await s.events.replaceDraft(await owned(req), req.body)), auth)
-    .add('POST', '/api/events/:id/draft/discard', async (req) => json(200, await s.events.discardDraft(await owned(req))), auth)
+    .add('PUT', '/api/events/:id/draft', async (req) => json(200, await s.events.replaceDraft(await owned(req), req.body, req.user!.id)), auth)
+    .add('POST', '/api/events/:id/draft/discard', async (req) => json(200, await s.events.discardDraft(await owned(req), req.user!.id)), auth)
     .add('POST', '/api/events/:id/publish/preview', async (req) => json(200, await s.publishing.preview(await owned(req))), auth)
     .add('POST', '/api/events/:id/publish', async (req) => {
       const input = parseBody(PublishInput, req.body);

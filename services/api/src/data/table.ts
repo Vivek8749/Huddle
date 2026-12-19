@@ -12,6 +12,8 @@ export interface Item {
 }
 
 export interface PutOptions {
+  /** Insert an accompanying history row atomically with the guarded write. */
+  history?: Item;
   /** Fail if an item with this key already exists. */
   ifNotExists?: boolean;
   /** Optimistic locking: fail unless the stored item's attribute equals this value. */

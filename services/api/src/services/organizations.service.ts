@@ -7,6 +7,8 @@ import {
   CreateOrganizationInput,
   type EventCard,
   JoinOrganizationInput,
+  MemberRoleInput,
+  type OrgInviteView,
   type OrgMember,
   type OrgRole,
   type Organization,
@@ -50,8 +52,9 @@ export class OrganizationsService {
 
   async view(user: AuthUser): Promise<OrganizerOrgView> {
     const membership = await this.membership(user);
-    if (!membership) return { organization: null, role: null, members: [], portalUrl: null };
+    if (!membership) return { userId: user.id, organization: null, role: null, members: [], portalUrl: null };
     return {
+      userId: user.id,
       organization: membership.org,
       role: membership.role,
       members: await this.d.repo.listMembers(membership.org.id),
@@ -83,16 +86,46 @@ export class OrganizationsService {
     return this.view(user);
   }
 
+  /** Shown before joining, so people can check they have the right code. */
+  async invite(code: string): Promise<OrgInviteView> {
+    const org = await this.byJoinCode({ code });
+    return { organization: toPublicOrganization(org), members: (await this.d.repo.listMembers(org.id)).length };
+  }
+
   async join(user: AuthUser, body: unknown): Promise<OrganizerOrgView> {
-    const { code } = parseBody(JoinOrganizationInput, body);
-    const org = await this.d.repo.getOrganizationByJoinCode(code);
-    if (!org) throw notFound('Organization for that code');
+    const org = await this.byJoinCode(body);
     try {
       await this.d.repo.addMember(this.member(org.id, user, 'member'));
     } catch (err) {
       if (err instanceof DuplicateError) throw conflict('You already belong to an organization.');
       throw err;
     }
+    return this.view(user);
+  }
+
+  /** Owners run the organization: they edit the portal and manage the team. */
+  async setRole(user: AuthUser, memberId: string, body: unknown): Promise<OrganizerOrgView> {
+    const { role } = parseBody(MemberRoleInput, body);
+    if ((await this.requireMembership(user)).role !== 'owner') throw forbidden();
+    const { member, owners } = await this.forMember(user, memberId);
+    if (member.role === 'owner' && role === 'member' && owners === 1) throw conflict('An organization needs an owner. Make someone else an owner first.');
+    await this.d.repo.setMemberRole({ ...member, role });
+    return this.view(user);
+  }
+
+  /** Owners can remove anyone and members can leave. Their events stay with the organization. */
+  async removeMember(user: AuthUser, memberId: string): Promise<OrganizerOrgView> {
+    const { org, member, owners } = await this.forMember(user, memberId);
+    if (member.role === 'owner' && owners === 1) throw conflict('You’re the only owner. Make someone else an owner before you leave.');
+    await this.d.repo.removeMember(org.id, member.userId);
+    return this.view(user);
+  }
+
+  /** A new code, for when the old one has been shared too widely. */
+  async newCode(user: AuthUser): Promise<OrganizerOrgView> {
+    const { org, role } = await this.requireMembership(user);
+    if (role !== 'owner') throw forbidden();
+    await this.d.repo.replaceJoinCode(org, newJoinCode());
     return this.view(user);
   }
 
@@ -134,6 +167,23 @@ export class OrganizationsService {
     const upcoming = cards.filter((c) => !c.past).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const past = cards.filter((c) => c.past).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
     return [...upcoming, ...past];
+  }
+
+  private async byJoinCode(body: unknown): Promise<Organization> {
+    const { code } = parseBody(JoinOrganizationInput, body);
+    const org = await this.d.repo.getOrganizationByJoinCode(code);
+    if (!org) throw notFound('Organization for that code');
+    return org;
+  }
+
+  /** Someone in the user's organization whom the user may manage: anyone for owners, only themselves for members. */
+  private async forMember(user: AuthUser, memberId: string): Promise<{ org: Organization; member: OrgMember; owners: number }> {
+    const { org, role } = await this.requireMembership(user);
+    const members = await this.d.repo.listMembers(org.id);
+    const member = members.find((m) => m.userId === memberId);
+    if (role !== 'owner' && memberId !== user.id) throw forbidden();
+    if (!member) throw notFound('Member');
+    return { org, member, owners: members.filter((m) => m.role === 'owner').length };
   }
 
   private member(orgId: string, user: AuthUser, role: OrgRole): OrgMember {

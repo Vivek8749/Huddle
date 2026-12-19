@@ -9,6 +9,7 @@ import { type Mailer, OutboxMailer, SesMailer } from './integrations/mailer.js';
 import { type Moderator, NoModerator, RekognitionModerator } from './integrations/moderation.js';
 import { NoSpeech, PollySpeech, type Speech } from './integrations/speech.js';
 import { LocalStorage, type MediaStorage, S3Storage } from './integrations/storage.js';
+import { QuestionsService } from './services/questions.service.js';
 import { AskService } from './services/ask.service.js';
 import { AssistantService } from './services/assistant.service.js';
 import type { Deps } from './services/deps.js';
@@ -33,6 +34,7 @@ export interface Services {
   notifications: NotificationsService;
   publicView: PublicService;
   ask: AskService;
+  questions: QuestionsService;
   media: MediaService;
   site: SiteService;
 }
@@ -65,6 +67,7 @@ export function buildServices(config: Config = loadConfig(), overrides: Partial<
     guests,
     notifications,
     publicView,
+    questions: new QuestionsService(deps),
     ask: new AskService(deps, publicView, orgs, guests),
     media: new MediaService(deps, events),
     site: new SiteService(deps, events),

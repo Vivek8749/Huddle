@@ -11,6 +11,8 @@ import {
   Users,
   UserRound,
   History,
+  MessageCircleQuestion,
+  ListChecks,
   Eye,
   Rocket,
   Share2,
@@ -21,6 +23,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { Badge, Button, cx, ErrorNote, Spinner, useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { useLoad } from '../../../lib/hooks';
+import { QuestionInbox, useQuestions } from '../../../components/QuestionInbox';
+import { DraftHistory } from './DraftHistory';
 import { ChatPanel } from './ChatPanel';
 import { ContentTab } from './ContentTab';
 import { CrewTab } from './CrewTab';
@@ -33,7 +37,7 @@ import { ShareDialog } from './ShareDialog';
 import { UpdatesTab } from './UpdatesTab';
 import { useOrg } from '../org/context';
 
-type Tab = 'page' | 'content' | 'design' | 'invitation' | 'guests' | 'crew' | 'updates';
+type Tab = 'page' | 'content' | 'design' | 'invitation' | 'guests' | 'crew' | 'updates' | 'questions' | 'history';
 
 const NAV_KEY = 'huddle.studio.nav';
 
@@ -47,7 +51,7 @@ export function Studio() {
   const { designDirty, setDesignDirty } = useOrg();
   const [tab, setTabState] = useState<Tab>(() => {
     const requested = new URLSearchParams(window.location.search).get('tab');
-    return ['page', 'content', 'design', 'invitation', 'guests', 'crew', 'updates'].includes(requested ?? '')
+    return ['page', 'content', 'design', 'invitation', 'guests', 'crew', 'updates', 'questions', 'history'].includes(requested ?? '')
       ? (requested as Tab)
       : 'page';
   });
@@ -56,6 +60,7 @@ export function Studio() {
   const [chatOpen, setChatOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
   const view = useLoad(() => api.getEvent(id), [id]);
+  const inbox = useQuestions(id);
   const chat = useLoad(() => api.messages(id), [id]);
 
   useEffect(() => {
@@ -144,6 +149,7 @@ export function Studio() {
           count: v.hasUnpublishedChanges && isLive ? v.pendingChanges.length : undefined,
         },
         { key: 'content', label: 'Details', icon: <FileText /> },
+        { key: 'history', label: 'Change history', icon: <ListChecks /> },
         { key: 'design', label: 'Design & photos', icon: <Image /> },
       ],
     },
@@ -152,6 +158,7 @@ export function Studio() {
       items: [
         { key: 'invitation', label: 'E-invitation', icon: <Mail /> },
         { key: 'guests', label: 'Guests', icon: <Users />, count: v.counts.guests || undefined },
+        { key: 'questions', label: 'Questions', icon: <MessageCircleQuestion />, count: inbox.pending || undefined },
         { key: 'crew', label: 'Crew', icon: <UserRound />, count: v.counts.staff || undefined },
         { key: 'updates', label: 'Updates & acks', icon: <History /> },
       ],
@@ -279,6 +286,8 @@ export function Studio() {
           {tab === 'design' && details && <DesignTab view={v} onChange={setView} onDirtyChange={setDesignDirty} />}
           {tab === 'invitation' && <InvitationTab view={v} onChange={setView} onCopy={(url) => void copyLink(url)} />}
           {tab === 'guests' && <GuestsTab eventId={id} />}
+          {tab === 'questions' && <div className="studio-page"><QuestionInbox inbox={inbox} eventId={id} /></div>}
+          {tab === 'history' && <DraftHistory eventId={id} updatedAt={record.updatedAt} />}
           {tab === 'crew' && <CrewTab eventId={id} details={details} onChanged={() => void view.reload(true)} />}
           {tab === 'updates' && <UpdatesTab eventId={id} />}
         </section>

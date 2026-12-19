@@ -33,7 +33,7 @@ export function EventPicker({ events, skipped, onChange }: { events: EventSummar
 }
 
 /** Shown while some events aren't on the portal, such as ones made before the organization. */
-export function AddEventsPanel() {
+export function AddEventsPanel({ onAdded }: { onAdded: () => void }) {
   const toast = useToast();
   const { personal, setEvents } = usePersonalEvents();
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -47,6 +47,7 @@ export function AddEventsPanel() {
     setError(null);
     try {
       setEvents((await api.addOrgEvents(chosen.map((e) => e.id))).events);
+      onAdded();
       toast(chosen.length === 1 ? 'Event added to your portal' : `${chosen.length} events added to your portal`, 'success');
     } catch (err) {
       setError((err as Error).message);

@@ -9,6 +9,7 @@ import {
   QueryCommand,
   type QueryCommandInput,
   UpdateCommand,
+  TransactWriteCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { ConditionFailedError, type Item, type PutOptions, type Table } from './table.js';
 
@@ -39,10 +40,18 @@ export class DynamoTable implements Table {
       ExpressionAttributeValues = { ':expected': options.ifMatch.value };
     }
     try {
-      await this.doc.send(
-        new PutCommand({ TableName: this.tableName, Item: item, ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues }),
-      );
+      const put = { TableName: this.tableName, Item: item, ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues };
+      if (options.history) {
+        await this.doc.send(new TransactWriteCommand({ TransactItems: [
+          { Put: put },
+          { Put: { TableName: this.tableName, Item: options.history, ConditionExpression: 'attribute_not_exists(PK)' } },
+        ] }));
+      } else {
+        await this.doc.send(new PutCommand(put));
+      }
     } catch (err) {
+      if (err instanceof Error && err.name === 'TransactionCanceledException' &&
+          err.message.includes('ConditionalCheckFailed')) throw new ConditionFailedError();
       if (err instanceof ConditionalCheckFailedException) throw new ConditionFailedError();
       throw err;
     }

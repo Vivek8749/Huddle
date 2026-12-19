@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from huddle_ai.config import get_settings
@@ -32,5 +33,5 @@ async def run(action: str, request: Request) -> JSONResponse:
         payload = await request.json()
     except ValueError:
         payload = None
-    result = handle(action, payload)
+    result = await run_in_threadpool(handle, action, payload)
     return JSONResponse(result, status_code=result["status"])

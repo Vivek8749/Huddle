@@ -3,10 +3,12 @@
  * A page can recolour it with --ask-ink, --ask-ink-hover and --ask-paper.
  * Answers come only from the published details (see services/ai/huddle_ai/skills/ask.py).
  */
-import type { AskResponse, AskTurn } from '@huddle/contracts';
+import type { AskResponse, AskTurn, Receipt } from '@huddle/contracts';
 import { ArrowUpRight, Bot, Loader2, MessageCircleQuestion, Send, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { api, type QuestionPage } from '../lib/api';
+import { useInterval } from '../lib/hooks';
 import { cx } from './ui';
 
 interface Message {
@@ -14,11 +16,17 @@ interface Message {
   text: string;
   links?: Array<{ title: string; href: string }>;
   failed?: boolean;
+  offer?: string;
+  receipt?: Receipt;
+  human?: boolean;
+  sending?: boolean;
+  error?: string;
 }
 
 const HISTORY_TURNS = 6;
 
 export function AskAssistant({
+  page,
   title,
   subtitle,
   starters,
@@ -28,6 +36,7 @@ export function AskAssistant({
   open: controlledOpen,
   onOpenChange,
 }: {
+  page: QuestionPage;
   title: string;
   subtitle: string;
   starters: string[];
@@ -42,7 +51,51 @@ export function AskAssistant({
   const open = controlledOpen ?? innerOpen;
   const setOpen = (value: boolean) => (onOpenChange ? onOpenChange(value) : setInnerOpen(value));
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const storageKey = `huddle.questions.${page.kind}.${page.slug}`;
+  const [messages, setMessages] = useState<Message[]>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  const [unread, setUnread] = useState(false);
+  useEffect(() => {
+    try {
+      // Only the forwarded questions and their replies survive a refresh in this tab.
+      sessionStorage.setItem(storageKey, JSON.stringify(messages.filter(m => m.receipt || m.human)));
+    } catch { /* Private browsing may disable storage. */ }
+  }, [messages, storageKey]);
+
+  function update(i: number, patch: Partial<Message>) {
+    setMessages(prev => prev.map((m, index) => index === i ? { ...m, ...patch } : m));
+  }
+
+  async function forward(i: number, question: string) {
+    update(i, { sending: true, error: undefined });
+    try {
+      const receipt = await api.forward(page, question);
+      update(i, { receipt, sending: false, offer: undefined, failed: false,
+        text: `“${question}”\nSent to the event team. Keep this tab open for their reply.` });
+    } catch (err) {
+      update(i, { sending: false, error: (err as Error).message });
+    }
+  }
+
+  useInterval(() => {
+    messages.forEach(async (m, i) => {
+      if (!m.receipt) return;
+      try {
+        const status = await api.status(page, m.receipt);
+        if (status.answer) {
+          update(i, { receipt: undefined, human: true, error: undefined,
+            text: `“${status.question}”\n${status.answeredBy} replied\n${status.answer}` });
+          if (!open) setUnread(true);
+        } else if (m.error) update(i, { error: undefined });
+      } catch {
+        update(i, { error: 'Couldn’t check for a reply. Retrying…' });
+      }
+    });
+  }, messages.some(m => m.receipt) ? 5000 : null);
   const [suggestions, setSuggestions] = useState(starters);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,7 +103,7 @@ export function AskAssistant({
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open) { setUnread(false); inputRef.current?.focus(); }
   }, [open]);
 
   useEffect(() => {
@@ -61,7 +114,7 @@ export function AskAssistant({
     const q = question.trim();
     if (!q || busy) return;
     const history: AskTurn[] = messages
-      .filter((m) => !m.failed)
+      .filter((m) => !m.failed && !m.receipt && !m.human)
       .slice(-HISTORY_TURNS)
       .map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, { role: 'user', text: q }]);
@@ -70,10 +123,10 @@ export function AskAssistant({
     try {
       const res = await ask(q, history);
       const links = linkFor ? res.eventSlugs.map(linkFor).filter((l): l is { title: string; href: string } => l !== null) : [];
-      setMessages((prev) => [...prev, { role: 'assistant', text: res.answer, links }]);
+      setMessages((prev) => [...prev, { role: 'assistant', text: res.answer, links, offer: res.answered ? undefined : q }]);
       if (res.suggestions.length) setSuggestions(res.suggestions);
     } catch (err) {
-      setMessages((prev) => [...prev, { role: 'assistant', text: (err as Error).message, failed: true }]);
+      setMessages((prev) => [...prev, { role: 'assistant', text: (err as Error).message, failed: true, offer: q }]);
     } finally {
       setBusy(false);
       inputRef.current?.focus();
@@ -95,6 +148,7 @@ export function AskAssistant({
         <MessageCircleQuestion className="size-5" style={{ color: accent }} aria-hidden />
         {/* Phones get a small round button, so it covers less of the page. */}
         <span className="max-sm:sr-only">{title}</span>
+        {unread && <span className="rounded-full bg-amber-200 px-2 py-1 text-xs text-slate-900">New reply</span>}
       </button>
     );
   }
@@ -133,7 +187,22 @@ export function AskAssistant({
                 m.role === 'user' ? 'bg-[var(--ask-ink,#0f172a)] text-white' : m.failed ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200' : 'bg-white text-slate-800 ring-1 ring-slate-200',
               )}
             >
-              {m.text}
+              <span className="break-words">{m.text}</span>
+              {m.offer && (
+                <div className="mt-2 border-t border-slate-200 pt-2 text-slate-800">
+                  <p className="font-semibold">Send this question to the organizer?</p>
+                  <p className="mt-1 text-xs text-slate-600">Only this question goes to the team. An organizer or volunteer can reply here.</p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" disabled={m.sending} onClick={() => void forward(i, m.offer!)}
+                      className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+                      {m.sending ? 'Sending…' : 'Send to organizer'}
+                    </button>
+                    <button type="button" disabled={m.sending} onClick={() => update(i, { offer: undefined, error: undefined })}
+                      className="rounded-lg px-2 py-2 text-xs font-semibold hover:bg-slate-100">No thanks</button>
+                  </div>
+                </div>
+              )}
+              {m.error && <p role="alert" className="mt-1 text-xs text-rose-700">{m.error}</p>}
               {!!m.links?.length && (
                 <span className="mt-2 flex flex-wrap gap-1.5">
                   {m.links.map((l) => (

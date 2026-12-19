@@ -2,7 +2,7 @@
 
 ## Principles
 
-1. **One platform, many organizations.** Like company careers sites on Workday, each organization gets a portal at `/<org>`, and its events live at `/<org>/<event>`. Organizers belong to one organization (owner, or member via join code) and see all of its events.
+1. **One platform, many organizations.** Like company careers sites on Workday, each organization gets a portal at `/<org>`, and its events live at `/<org>/<event>`. Organizers belong to one organization (owner, or member via join code) and see all of its events. The app sends anyone without one to `/app/welcome` first. Owners edit the portal and manage the team; an organization always keeps at least one owner, and events stay with it when their creator leaves.
 2. **The guest link never changes.** Every edit is a new *version* of the same event, published to the same `/<org>/<event>`, so there is no stale copy to chase.
 3. **The AI drafts and the organizer decides.** The assistant edits only a *draft*. Nothing reaches guests until the organizer reviews the change and publishes it.
 4. **Facts come from code, wording from the model.** What changed (which session, which field, before and after) is computed deterministically (`packages/contracts/src/diff.ts`). The model only writes the human wording: the guest notice, the accessibility note and the crew instructions. A wrong AI answer can make a notice awkward, but it cannot misreport the change.

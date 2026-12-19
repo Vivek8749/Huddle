@@ -1,0 +1,63 @@
+/* First run: start an organization or join one. The step deck itself is event-deck.css. */
+.wl-page svg { flex: none; }
+.wl-page :is(a, button):focus-visible { outline: 3px solid var(--hd-poppy); outline-offset: 2px; }
+.wl-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.2rem; margin-top: 1.8rem; }
+.wl-doors button { position: relative; display: flex; min-height: 18rem; align-items: flex-end; gap: 1rem; overflow: hidden; padding: 1.5rem; border-radius: 1.5rem; background: var(--hd-plum); color: #fff; text-align: left; transition: transform .2s; }
+.wl-doors button:hover { transform: translateY(-4px) rotate(-.5deg); }
+.wl-doors img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wl-doors button::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(#32142f30, #32142ff2 85%); content: ''; }
+.wl-doors :is(span, button > svg) { position: relative; z-index: 2; }
+.wl-doors span { flex: 1; }
+.wl-doors span svg { width: 2.8rem; height: 2.8rem; margin-bottom: .8rem; padding: .7rem; border-radius: 50%; background: var(--hd-cream); color: var(--hd-poppy); }
+.wl-doors b { display: block; font-family: Anton, Impact, sans-serif; font-size: clamp(1.7rem, 3.5vw, 2.3rem); font-weight: 400; line-height: 1.12; text-transform: uppercase; }
+.wl-doors small { display: block; margin-top: .3rem; color: #ffe9ee; font-size: .92rem; }
+
+.event-deck.wl-deck { margin-top: 1.6rem; padding: clamp(1.1rem, 3vw, 2.1rem); border: 1px solid #32142f17; border-radius: 1.4rem; background: #fffaf1; }
+.wl-deck .deck-kind { aspect-ratio: 5 / 3.6; }
+.huddle-dashboard .wl-deck .wl-question { margin: 0 0 1.1rem; font-family: inherit; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; text-transform: none; outline: none; }
+.wl-address > p { margin: 0; color: var(--muted); font-size: .86rem; }
+.wl-address > div { display: flex; align-items: center; margin: .35rem 0; padding: .3rem .4rem .3rem 1rem; border: 1px solid #32142f30; border-radius: .9rem; background: #fffdf9; font-size: 1rem; font-weight: 650; }
+.wl-address > div:focus-within { border-color: var(--hd-poppy); box-shadow: 0 0 0 3px #fa461f20; }
+.wl-address > div > span { overflow: hidden; max-width: 55%; color: #78677a; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.huddle-dashboard .wl-address input { min-width: 0; flex: 1; padding-inline: .1rem; border: 0; box-shadow: none; background: none; font-size: 1rem; font-weight: 750; }
+.wl-address button { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; }
+.wl-address button:hover { background: var(--hd-butter); }
+.wl-address svg { width: 1rem; height: 1rem; }
+.wl-address > p[role='status'] { display: flex; min-height: 1.4rem; align-items: center; gap: .35rem; font-weight: 650; }
+.wl-address .is-free { color: #2f6a24; }
+.wl-address .is-bad { color: #a82c0e; }
+
+.wl-pass { position: sticky; top: 5rem; overflow: hidden; border-radius: 1.3rem; background: #fff; box-shadow: 0 18px 36px #32142f29; }
+.wl-pass-face { display: grid; min-height: 19rem; align-content: start; justify-items: center; gap: .6rem; padding: 1.1rem 1.2rem 1.5rem; background: linear-gradient(150deg, var(--org-bg2), var(--org-bg)); color: var(--org-ink); text-align: center; transition: background .2s; }
+.wl-pass-face i { width: 3.4rem; height: .7rem; margin-bottom: 1.3rem; border-radius: 99px; background: #fffaf1; }
+.wl-pass-face p { max-width: 100%; margin: 0; color: var(--org-muted); font-size: .92rem; line-height: 1.45; overflow-wrap: anywhere; }
+.wl-pass-face .wl-pass-name { margin-top: .5rem; color: var(--org-ink); font-family: Anton, Impact, sans-serif; font-size: 1.9rem; line-height: 1.14; text-transform: uppercase; }
+.wl-pass-face .wl-pass-name.is-empty { opacity: .5; }
+.wl-pass-face .wl-pass-address { align-self: end; margin-top: auto; padding-top: .8rem; color: var(--org-accent); font-size: .8rem; font-weight: 700; }
+.wl-pass-stub { padding: 1.1rem; }
+.wl-pass-stub > .org-main { width: 100%; justify-content: center; }
+.wl-pass-stub p { margin: .6rem 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
+
+.event-deck.wl-join { grid-template-columns: minmax(0, 44rem); margin-top: 1.6rem; }
+.event-deck .deck-stack input.wl-code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .16em; }
+.wl-found { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.4rem; border-radius: 1.3rem; background: linear-gradient(135deg, var(--org-bg), var(--org-bg2)); color: var(--org-ink); }
+.wl-found > div { min-width: 0; flex: 1 1 14rem; }
+.huddle-dashboard .wl-found h2 { margin: 0; font-size: 1.9rem; line-height: 1.12; overflow-wrap: anywhere; }
+.wl-found p { margin: .3rem 0 0; color: var(--org-muted); font-size: .92rem; }
+.wl-found > .org-main { background: var(--org-accent) !important; color: var(--org-bg) !important; }
+
+.wl-ready { padding: clamp(1.8rem, 5vw, 3.4rem); border-radius: 1.5rem; background: linear-gradient(135deg, var(--org-bg), var(--org-bg2)); color: var(--org-ink); }
+.wl-ready h1 { margin: 1.1rem 0 .7rem; font-family: Anton, Impact, sans-serif; font-size: clamp(2.3rem, 7vw, 4.6rem); font-weight: 400; line-height: 1.06; text-transform: uppercase; overflow-wrap: anywhere; }
+.wl-ready > p { margin: 0; color: var(--org-muted); font-size: 1.05rem; }
+.wl-ready > p a { display: inline-flex; align-items: center; gap: .25rem; color: var(--org-accent); font-weight: 750; overflow-wrap: anywhere; }
+.wl-ready > p svg { width: 1rem; }
+.wl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.6rem; }
+.wl-actions :is(a, button) { display: inline-flex; min-height: 2.9rem; align-items: center; gap: .45rem; padding: .6rem 1.2rem; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 99px; font-size: .92rem; font-weight: 800; }
+.wl-actions :is(a, button):not(.org-main):hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.wl-actions svg { width: 1rem; height: 1rem; }
+.wl-ready .org-main { border-color: transparent; background: var(--org-accent) !important; color: var(--org-bg) !important; }
+.wl-ready :is(a, button):focus-visible { outline-color: var(--org-ink); }
+
+@media (max-width: 960px) { .wl-pass { position: static; } .wl-pass-face { min-height: 0; } .wl-pass-face i { margin-bottom: .6rem; } }
+@media (max-width: 600px) { .wl-doors button { min-height: 13rem; } }
+@media (prefers-reduced-motion: reduce) { .wl-doors button { transition: none; } .wl-doors button:hover { transform: none; } }

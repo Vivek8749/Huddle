@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Spinner, ToastProvider } from './components/ui';
+import { CrewInbox } from './components/QuestionInbox';
 import { AuthCallback } from './pages/AuthCallback';
 import { SignInPage } from './pages/SignInPage';
 import { AckPage } from './pages/guest/AckPage';
@@ -8,9 +9,12 @@ import { GuestEventPage } from './pages/guest/GuestEventPage';
 import { InvitePage } from './pages/guest/InvitePage';
 import { OrgPortalPage } from './pages/guest/OrgPortalPage';
 import { NotFound } from './pages/NotFound';
-import { Dashboard } from './pages/organizer/Dashboard';
 import { OrganizerLayout } from './pages/organizer/OrganizerLayout';
-import { OrganizationRoute } from './pages/organizer/org/OrgSettings';
+import { CreateEventPage } from './pages/organizer/CreateEventPage';
+import { OrgHome } from './pages/organizer/org/home/OrgHome';
+import { PortalEditor } from './pages/organizer/org/portal/PortalEditor';
+import { TeamPage } from './pages/organizer/org/team/TeamPage';
+import { WelcomeRoute } from './pages/organizer/org/welcome/WelcomeRoute';
 
 const Landing = lazy(() => import('./pages/Landing').then(({ Landing: Page }) => ({ default: Page })));
 const Studio = lazy(() => import('./pages/organizer/studio/Studio').then(({ Studio: Page }) => ({ default: Page })));
@@ -31,7 +35,11 @@ export function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/auth/login" element={<SignInPage />} />
           <Route path="/app" element={<OrganizerLayout />}>
-            <Route index element={<Dashboard />} />
+            <Route index element={<OrgHome />} />
+            <Route path="welcome" element={<WelcomeRoute />} />
+            <Route path="new" element={<CreateEventPage />} />
+            <Route path="team" element={<TeamPage />} />
+            <Route path="portal" element={<PortalEditor />} />
             <Route
               path="events/:id"
               element={
@@ -40,10 +48,12 @@ export function App() {
                 </Suspense>
               }
             />
-            <Route path="organization" element={<OrganizationRoute />} />
+            {/* Where these settings used to be. */}
+            <Route path="organization" element={<OldOrganizationLink />} />
           </Route>
           <Route path="/e/:slug" element={<GuestEventPage />} />
           <Route path="/e/:slug/invite" element={<InvitePage />} />
+          <Route path="/crew/:eventId/:staffId" element={<CrewInbox />} />
           <Route path="/ack/:token" element={<AckPage />} />
           {/* Organization portals, like a company's careers site: /<org> and /<org>/<event>. */}
           <Route path="/:org" element={<OrgPortalPage />} />
@@ -54,4 +64,8 @@ export function App() {
       </BrowserRouter>
     </ToastProvider>
   );
+}
+
+function OldOrganizationLink() {
+  return <Navigate to={`/app/portal${useLocation().hash}`} replace />;
 }

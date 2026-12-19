@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ..llm import StructuredLLM
+from .edit import EDIT_SYSTEM, EditPlan, LocalDraft
 from ..grounding import enforce_venue_grounding, organizer_text
 from ..prompts import ASSIST_SYSTEM
 from ..schemas import AssistRequest, AssistResult, ChatTurn
@@ -28,13 +29,20 @@ def assist(llm: StructuredLLM, request: AssistRequest) -> AssistResult:
         f"<organizer_message>\n{request.message}\n</organizer_message>"
     )
     turns = [*request.history[-MAX_HISTORY_TURNS:], ChatTurn(role="user", text=latest)]
-    result = llm.generate(
-        task="assist",
-        system=ASSIST_SYSTEM,
-        turns=turns,
-        output=AssistResult,
-        context={"message": request.message, "event": request.event},
-    )
+    local = getattr(llm, "name", "").startswith("ollama:")
+    if request.event and local:
+        plan = llm.generate(task="edit", system=EDIT_SYSTEM, turns=turns, output=EditPlan,
+                            context={"event": request.event, "message": request.message})
+        result = AssistResult(reply=plan.reply, event=plan.draft, change_summary=[],
+                              follow_ups=plan.follow_ups[:3])
+    else:
+        result = llm.generate(
+            task="assist",
+            system=ASSIST_SYSTEM,
+            turns=turns,
+            output=LocalDraft if local else AssistResult,
+            context={"message": request.message, "event": request.event},
+        )
     # Venues come from the organizer, never from the model: check before anything is saved.
     # (The offline stub returns a fixed sample event on purpose, so it is exempt.)
     if getattr(llm, "name", "") != "stub":

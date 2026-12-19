@@ -30,6 +30,22 @@ export function CrewTab({ eventId, details, onChanged }: { eventId: string; deta
     }
   }
 
+  async function shareInbox(staffId: string) {
+    if (!window.confirm('Create a private link to read and answer guest questions? This replaces the previous link for this volunteer.')) return;
+    try {
+      const { token } = await api.crewAccess(eventId, staffId);
+      const url = `${window.location.origin}/crew/${eventId}/${staffId}#${token}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('Private link copied. Share it only with this volunteer.', 'success');
+      } catch {
+        window.prompt('Copy this private link for the volunteer', url);
+      }
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    }
+  }
+
   async function remove(staffId: string) {
     await api.removeStaff(eventId, staffId);
     await reload(true);
@@ -109,6 +125,7 @@ export function CrewTab({ eventId, details, onChanged }: { eventId: string; deta
                     ))}
                   </div>
                 </div>
+                <Button variant="ghost" size="sm" onClick={() => void shareInbox(m.id)}>Copy inbox link</Button>
                 <Button variant="ghost" size="sm" aria-label={`Remove ${m.name}`} icon={<Trash2 className="size-4" />} onClick={() => void remove(m.id)} />
               </li>
             ))}

@@ -1,6 +1,9 @@
-/** Organization branding: logo tile and palette picker. */
+/** Organization branding: logo tile, colours and palette picker. */
 import { PALETTE_COLORS, PALETTES, type Palette } from '@huddle/contracts';
+import { Check } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { cx } from './ui';
+import './brand.css';
 
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -22,23 +25,20 @@ export function OrgLogo({ name, palette, size = 'md', className }: { name: strin
   );
 }
 
+/** The organization's colours as CSS variables, for anything drawn in its brand. */
+export function brandVars(palette: Palette): CSSProperties {
+  const c = PALETTE_COLORS[palette];
+  return { '--org-bg': c.bg, '--org-bg2': c.bg2, '--org-ink': c.ink, '--org-accent': c.accent, '--org-muted': c.muted } as CSSProperties;
+}
+
+/** Each palette as a small card in its own colours. */
 export function PalettePicker({ value, onChange, disabled }: { value: Palette; onChange: (p: Palette) => void; disabled?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Colour palette">
+    <div className="palette-picker" role="group" aria-label="Brand colours">
       {PALETTES.map((p) => (
-        <button
-          key={p}
-          type="button"
-          disabled={disabled}
-          onClick={() => onChange(p)}
-          className={cx(
-            'flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold capitalize disabled:opacity-60',
-            value === p ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200',
-          )}
-          aria-pressed={value === p}
-        >
-          <span className="size-4 rounded-full" style={{ background: `linear-gradient(135deg, ${PALETTE_COLORS[p].bg}, ${PALETTE_COLORS[p].bg2})` }} />
-          {p}
+        <button key={p} type="button" disabled={disabled} onClick={() => onChange(p)} aria-pressed={value === p} style={brandVars(p)}>
+          {value === p && <Check aria-hidden />}
+          <span>{p}</span>
         </button>
       ))}
     </div>

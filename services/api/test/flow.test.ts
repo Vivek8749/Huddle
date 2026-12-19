@@ -10,7 +10,9 @@ import type {
   AskResponse,
   AssistResponse,
   EventDetails,
+  EventSummary,
   OrganizerEventView,
+  OrgInviteView,
   OrganizerOrgView,
   PublicEventView,
   PublicOrgView,
@@ -335,6 +337,58 @@ describe('organizations and their public portals', () => {
     expect(renamed.body.organization).toMatchObject({ name: 'Campus Club 2026', slug: 'campus-club', palette: 'ember' });
   });
 
+  it('lets owners run the team and members leave', async () => {
+    const mine = (await call<OrganizerOrgView>('GET', '/api/org')).body;
+    const code = mine.organization!.joinCode;
+    const members = (id: string) => `/api/org/members/${id}`;
+
+    // Check the code, then join.
+    const invite = await call<OrgInviteView>('GET', `/api/org/invites/${code.toLowerCase()}`, undefined, teammate);
+    expect(invite.body).toMatchObject({ organization: { name: 'Campus Club' }, members: 1 });
+    expect(JSON.stringify(invite.body)).not.toContain(code);
+    expect((await call('GET', '/api/org/invites/WRONG123', undefined, teammate)).status).toBe(404);
+    await call('POST', '/api/org/join', { code }, teammate);
+
+    // Members can't change roles, remove others or replace the code.
+    expect((await call('PUT', members(teammate.id), { role: 'owner' }, teammate)).status).toBe(403);
+    expect((await call('DELETE', members(organizer.id), undefined, teammate)).status).toBe(403);
+    expect((await call('POST', '/api/org/code', undefined, teammate)).status).toBe(403);
+    // The only owner can't leave or step down.
+    expect((await call('DELETE', members(organizer.id))).status).toBe(409);
+    expect((await call('PUT', members(organizer.id), { role: 'member' })).status).toBe(409);
+
+    // A second owner can do everything the first can, so the first may leave.
+    await call('PUT', members(teammate.id), { role: 'owner' });
+    expect((await call('PUT', '/api/org', { name: 'Campus Club' }, teammate)).status).toBe(200);
+    const event = (await call<AssistResponse>('POST', '/api/events', { text: 'Plan our campus winter festival' })).body.view.event;
+    const left = await call<OrganizerOrgView>('DELETE', members(organizer.id));
+    expect(left.body.organization).toBeNull();
+    // Their events stay with the organization.
+    expect((await call('GET', `/api/events/${event.id}`)).status).toBe(404);
+    expect((await call('GET', `/api/events/${event.id}`, undefined, teammate)).status).toBe(200);
+
+    // A new code replaces the old one.
+    const renewed = (await call<OrganizerOrgView>('POST', '/api/org/code', undefined, teammate)).body.organization!.joinCode;
+    expect((await call('POST', '/api/org/join', { code })).status).toBe(404);
+    expect((await call('POST', '/api/org/join', { code: renewed })).status).toBe(200);
+  });
+
+  it('sums up each event for the organization home', async () => {
+    const body = { title: 'Open Mic', startsAt: '2027-01-02T18:00', endsAt: '2027-01-02T21:00', timezone: 'Asia/Kolkata', venue: 'Main Hall' };
+    const { event } = (await call('POST', '/api/events', body)).body.view;
+    expect(event.orgSlug).toBe('campus-club'); // the organization's, without asking
+    await call('POST', `/api/events/${event.id}/publish`, { brief: null, notify: false });
+    await call('POST', `/api/public/events/${event.slug}/registrations`, { name: 'Asha', email: 'asha@example.edu', partySize: 3, needs: [] }, null);
+    const old = { ...body, title: 'Last Term', startsAt: '2026-11-02T18:00', endsAt: '2026-11-02T21:00' };
+    await call('POST', '/api/events', old);
+
+    const { events } = (await call('GET', '/api/events')).body;
+    expect(events.find((e: EventSummary) => e.title === 'Open Mic')).toMatchObject({
+      venue: 'Main Hall', endsAt: '2027-01-02T21:00', past: false, guests: 3, capacity: null, coverUrl: null, ownerId: organizer.id, status: 'published',
+    });
+    expect(events.find((e: EventSummary) => e.title === 'Last Term')).toMatchObject({ past: true, guests: 0, status: 'draft' });
+  });
+
   it('lets an organizer put events made before the organization on its portal', async () => {
     const body = { title: 'Early Bird Meetup', startsAt: '2027-01-02T10:00', endsAt: '2027-01-02T11:00', timezone: 'Asia/Calcutta' };
     const { view } = (await call('POST', '/api/events', body, stranger)).body;
@@ -576,5 +630,70 @@ describe('page design: photos, videos and themes', () => {
     expect(mismatched.status).toBe(400);
     for (let i = 0; i < 12; i++) expect((await upload(id, 'image')).status).toBe(201);
     expect((await call('POST', `/api/events/${id}/media/uploads`, { kind: 'image', contentType: 'image/jpeg', size: 10, thumbSize: 10 })).status).toBe(409);
+  });
+});
+
+describe('draft history and private guest questions', () => {
+  async function setup() {
+    const { id, slug } = (await call('POST', '/api/events', { text: 'Create a festival' })).body.view.event;
+    const event = `/api/events/${id}`;
+    const guest = `/api/public/events/${slug}`;
+    await call('POST', event + '/publish', { brief: null, notify: false });
+    return { id, event, guest };
+  }
+
+  it('stores actual AI and manual changes separately from publishing and skips no-ops', async () => {
+    const { event, guest } = await setup();
+    const edited = await call('POST', event + '/messages', { text: 'Move acapella indoors' });
+    const draft = edited.body.view.event.draft;
+    expect(edited.body.assistantMessage.changeSummary[0]).toContain('Open-Air Stage');
+    await call('PUT', event + '/draft', draft);
+    await call('PUT', event + '/draft', { ...draft, title: 'New title' });
+    expect((await call('GET', guest, undefined, null)).body.details.title).toBe(festival.title);
+    await call('POST', event + '/draft/discard');
+    const { body } = await call('GET', event + '/history');
+    expect(body.map((x: { source: string }) => x.source)).toEqual(['discard', 'manual', 'assistant', 'assistant']);
+    expect(body[1].changes[0]).toMatchObject({ before: festival.title, after: 'New title' });
+    expect(body[3].created).toBe(true);
+    expect((await call('GET', event + '/history', undefined, stranger)).status).toBe(404);
+  });
+
+  it('forwards only with consent, keeps receipts private and accepts one volunteer reply', async () => {
+    const { id, event, guest } = await setup();
+    const question = 'Can I bring a dog?';
+    const path = guest + '/questions';
+    await call('POST', guest + '/ask', { question }, null);
+    expect((await call('POST', path, { question, consent: false }, null)).status).toBe(400);
+    expect((await call('GET', event + '/questions')).body).toEqual([]);
+    const receipt = (await call('POST', path, { consent: true, question }, null)).body;
+    expect((await call('GET', '/api/events')).body.events[0].openQuestions).toBe(1);
+    const status = path + '/status';
+    expect((await call('POST', status, { ...receipt, token: 'x'.repeat(24) }, null)).status).toBe(404);
+    expect((await call('GET', event + '/questions', undefined, stranger)).status).toBe(404);
+    const member = (await call('POST', event + '/staff', {
+      name: 'Meera', role: 'Volunteer', email: 'crew@example.com', locationIds: [],
+    })).body.member;
+    const issue = event + '/staff/' + member.id + '/inbox';
+    const crew = { staffId: member.id, ...(await call('POST', issue, {})).body };
+    const crewPath = `/api/public/crew/${id}/questions`;
+    const inbox = (await call('POST', crewPath, crew, null)).body;
+    expect(inbox[0].question).toBe(question);
+    expect(inbox[0]).not.toHaveProperty('token');
+    const answer = 'Yes, on a leash.';
+    expect((await call('POST', crewPath + '/' + receipt.id, { ...crew, answer }, null)).status).toBe(200);
+    expect((await call('POST', event + '/questions/' + receipt.id, { answer: 'No' })).status).toBe(409);
+    expect((await call('POST', status, receipt, null)).body).toMatchObject({ answer, answeredBy: 'Meera' });
+    expect((await call('GET', '/api/events')).body.events[0].openQuestions).toBe(0);
+    await call('DELETE', event + '/staff/' + member.id);
+    expect((await call('POST', crewPath, crew, null)).status).toBe(404);
+  });
+
+  it('delivers portal questions to the organization and returns the organizer reply', async () => {
+    const path = '/api/public/orgs/campus-club/questions';
+    const receipt = (await call('POST', path, { consent: true, question: 'Dogs?' }, null)).body;
+    const questions = (await call('GET', '/api/org/questions')).body;
+    expect(questions[0].id).toBe(receipt.id);
+    await call('POST', '/api/org/questions/' + receipt.id, { answer: 'Yes' });
+    expect((await call('POST', path + '/status', receipt, null)).body.answer).toBe('Yes');
   });
 });

@@ -28,6 +28,11 @@ export class FileTable implements Table {
     const existing = this.items.get(key(item.PK, item.SK));
     if (options.ifNotExists && existing) throw new ConditionFailedError();
     if (options.ifMatch && existing?.[options.ifMatch.attr] !== options.ifMatch.value) throw new ConditionFailedError();
+    if (options.history) {
+      const historyKey = key(options.history.PK, options.history.SK);
+      if (this.items.has(historyKey)) throw new ConditionFailedError();
+      this.items.set(historyKey, clone(options.history)!);
+    }
     this.items.set(key(item.PK, item.SK), clone(item)!);
     this.save();
   }

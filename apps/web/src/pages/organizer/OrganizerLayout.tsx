@@ -1,7 +1,7 @@
 import type { OrganizerOrgView } from '@huddle/contracts';
-import { Building2, ExternalLink, LogOut } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Globe, House, LogOut, Plus, Users } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { OrgLogo } from '../../components/Brand';
 import { Button, ErrorNote, Spinner } from '../../components/ui';
 import { currentEmail, isSignedIn, signIn, signOut } from '../../lib/auth';
@@ -9,6 +9,15 @@ import { api } from '../../lib/api';
 import { loadConfig } from '../../lib/config';
 import type { OrgContext } from './org/context';
 import './studio/studio.css';
+import './layout.css';
+
+const SETUP = '/app/welcome';
+
+const SECTIONS: Array<{ to: string; label: string; icon: ReactNode }> = [
+  { to: '/app', label: 'Home', icon: <House aria-hidden /> },
+  { to: '/app/team', label: 'Team', icon: <Users aria-hidden /> },
+  { to: '/app/portal', label: 'Portal', icon: <Globe aria-hidden /> },
+];
 
 export function OrganizerLayout() {
   const [state, setState] = useState<'checking' | 'ready' | Error>('checking');
@@ -22,7 +31,9 @@ export function OrganizerLayout() {
       try {
         await loadConfig();
         if (!(await isSignedIn())) {
-          await signIn(window.location.pathname + window.location.search);
+          // Someone following a teammate's invite is probably new here.
+          const invited = new URLSearchParams(window.location.search).has('join');
+          await signIn(window.location.pathname + window.location.search, invited ? 'register' : 'login');
           return;
         }
         setOrgView(await api.getOrg());
@@ -42,6 +53,8 @@ export function OrganizerLayout() {
   }
   if (state === 'checking' || !orgView) return <Spinner label="Checking sign-in…" />;
   const org = orgView.organization;
+  // Everything here belongs to an organization, so setting one up comes first.
+  if (!org && location.pathname !== SETUP) return <Navigate to={SETUP} replace state={{ from: location.pathname + location.search + location.hash }} />;
   const guardNavigation = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (!designDirty) return;
@@ -53,7 +66,7 @@ export function OrganizerLayout() {
     <div className={`flex flex-col ${isEventRoute ? 'h-dvh min-h-0' : 'min-h-screen'}`}>
       <header className="sticky top-0 z-30 shrink-0 border-b border-[#32142f1a] bg-[#fff9ed]/95 text-[#32142f] shadow-sm backdrop-blur">
         <div
-          className={`flex w-full min-w-0 items-center justify-between gap-4 ${isEventRoute ? 'h-11 px-4 sm:px-5' : 'huddle-column h-14'}`}
+          className={`flex w-full min-w-0 items-center justify-between gap-4 ${isEventRoute ? 'h-11 px-4 sm:px-5' : 'app-header huddle-column min-h-14'}`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <Link
@@ -80,32 +93,29 @@ export function OrganizerLayout() {
               </svg>
               <span className="huddle-wordmark">Huddle</span>
             </Link>
-            <Link
-              to="/app/organization"
-              onClick={guardNavigation}
-              className="hidden min-w-0 items-center gap-2 rounded-xl border-l border-[#32142f22] py-1 pr-2 pl-3 text-sm font-semibold text-[#32142f] hover:bg-[#f6db782e] sm:flex"
-              title="Organization settings"
-            >
-              {org ? (
+            {org && (
+              <Link to="/app" onClick={guardNavigation} className="app-org" title={org.name}>
                 <OrgLogo name={org.name} palette={org.palette} size="sm" />
-              ) : (
-                <Building2 className="size-5 text-[#fa461f]" />
-              )}
-              <span className="truncate">{org?.name ?? 'Organization'}</span>
-            </Link>
-          </div>
-          <div className="flex items-center gap-3">
-            {orgView.portalUrl && (
-              <a
-                href={orgView.portalUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 lg:inline-flex"
-              >
-                <ExternalLink className="size-3.5" /> Public portal
-              </a>
+                <span>{org.name}</span>
+              </Link>
             )}
-            <span className="hidden max-w-48 truncate text-sm text-[#755e70] md:inline">{currentEmail()}</span>
+          </div>
+          {org && !isEventRoute && location.pathname !== SETUP && (
+            <nav className="app-nav" aria-label="Organization">
+              {SECTIONS.map(({ to, label, icon }) => (
+                <NavLink key={to} to={to} end>
+                  {icon}
+                  {label}
+                </NavLink>
+              ))}
+              <NavLink to="/app/new" className="app-nav__new">
+                <Plus aria-hidden />
+                New event
+              </NavLink>
+            </nav>
+          )}
+          <div className="flex items-center gap-3">
+            <span className="hidden max-w-40 truncate text-sm text-[#755e70] lg:inline" title={currentEmail() ?? undefined}>{currentEmail()}</span>
             <Button
               variant="ghost"
               size="sm"
@@ -116,7 +126,7 @@ export function OrganizerLayout() {
                 void signOut();
               }}
             >
-              Sign out
+              <span className="whitespace-nowrap max-sm:sr-only">Sign out</span>
             </Button>
           </div>
         </div>

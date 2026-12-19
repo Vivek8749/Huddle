@@ -85,6 +85,8 @@ export function GuestEventPage() {
         }
       />
       <AskAssistant
+        key={view.slug}
+        page={{ kind: 'events', slug: view.slug }}
         title="Ask about this event"
         subtitle={view.details.title}
         starters={['Where do I enter?', 'Is there step-free access?', 'What time does it start?']}

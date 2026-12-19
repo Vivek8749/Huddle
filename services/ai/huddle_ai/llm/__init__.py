@@ -11,6 +11,10 @@ __all__ = ["LLMError", "StructuredLLM", "get_llm", "build_llm"]
 
 
 def build_llm(settings: Settings) -> StructuredLLM:
+    if settings.provider == "ollama":
+        from .ollama import OllamaLLM
+
+        return OllamaLLM(settings)
     if settings.provider == "stub":
         from .stub import StubLLM
 
@@ -25,7 +29,7 @@ def build_llm(settings: Settings) -> StructuredLLM:
         from .converse import ConverseLLM
 
         return ConverseLLM(settings)
-    raise ValueError(f"Unknown AI_PROVIDER '{settings.provider}' (expected 'bedrock' or 'stub')")
+    raise ValueError(f"Unknown AI_PROVIDER '{settings.provider}' (expected bedrock, ollama or stub)")
 
 
 @lru_cache(maxsize=1)
