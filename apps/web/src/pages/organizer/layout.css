@@ -23,3 +23,8 @@
   .app-org { padding-right: 0; }
   .app-org > span:last-child { max-width: 9rem; }
 }
+.app-history { display: grid; width: 2.3rem; height: 2.3rem; flex: none; place-items: center; border-radius: 50%; color: #6d5669; }
+.app-history:hover { background: #f6db7859; color: #32142f; }
+.app-history[aria-current] { background: #32142f; color: #fff2d9; }
+.app-history svg { width: 1.15rem; height: 1.15rem; }
+.app-history:focus-visible { outline: 3px solid #fa461f; outline-offset: 2px; }

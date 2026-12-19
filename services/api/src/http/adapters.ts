@@ -18,7 +18,9 @@ export function fromApiGateway(event: APIGatewayProxyEventV2WithJWTAuthorizer): 
     : undefined;
   // Claims are present only on routes protected by the Cognito JWT authorizer.
   const claims = event.requestContext.authorizer?.jwt?.claims;
-  const user: AuthUser | null = claims?.sub ? { id: String(claims.sub), email: claims.email ? String(claims.email) : null } : null;
+  const user: AuthUser | null = claims?.sub
+    ? { id: String(claims.sub), email: claims.email ? String(claims.email) : null, emailVerified: String(claims.email_verified) === 'true' }
+    : null;
   return {
     method: event.requestContext.http.method.toUpperCase(),
     path: event.rawPath,

@@ -395,6 +395,23 @@ export interface OrganizerOrgView {
   portalUrl: string | null;
 }
 
+/** An event the signed-in person registered for or helped run. Only what its public page shows, plus their own part. */
+export interface ParticipationView {
+  slug: string;
+  organization: Pick<Organization, 'slug' | 'name' | 'palette'> | null;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string | null;
+  palette: Palette;
+  past: boolean;
+  /** Their registration, if they came as a guest. */
+  guest: Pick<Registration, 'name' | 'partySize' | 'needs'> | null;
+  /** Their roles, if they were on the crew. */
+  crew: string[];
+  lastUpdate: { headline: string; at: string } | null;
+}
+
 /** What someone with a join code sees before they join. */
 export interface OrgInviteView {
   organization: PublicOrganization;

@@ -18,7 +18,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS) by team **chmod 777**.
 
 | Step | Organizer | Guest / crew |
 |---|---|---|
-| Set up | Sets up an organization right after signing up (name, address, brand colours), or joins one with a teammate's invite link or code. `/app` is then the organization's home: what's next, what needs doing, and every event. | Browses the portal: upcoming events, search, "Ask us anything". |
+| Set up | Sets up an organization right after signing up (name, address, brand colours), or joins one with a teammate's invite link or code. Guests with an account see every event they've registered for under **My event history**. `/app` is then the organization's home: what's next, what needs doing, and every event. | Browses the portal: upcoming events, search, "Ask us anything". |
 | Create | Chats with the assistant. It drafts the schedule, venues, entrances and access details. | — |
 | Design | Drops in photos and short videos. The AI looks at them and builds the page: a theme (Classic, Poster, Summit, Night or Editorial), accent colour, cover and a Hinge-style gallery of photos and prompt cards. Everything can be tweaked, and a **Details** form edits the content without chatting. Headers designed in Canva or Figma can be [imported](docs/CUSTOM-DESIGN.md). | — |
 | Publish | Reviews the page and publishes it as version 1. | Opens the link and sees the live page. |

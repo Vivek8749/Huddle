@@ -11,6 +11,9 @@ export function registerOrganizerRoutes(router: Router, s: Services): void {
   const owned = (req: ApiRequest) => s.events.requireOwned(req.params.id!, req.user!);
 
   router
+    // the signed-in person, as a guest or on the crew
+    .add('GET', '/api/me/events', async (req) => json(200, { events: await s.history.list(req.user!) }), auth)
+
     // organization (portal profile, members)
     .add('GET', '/api/org', async (req) => json(200, await s.orgs.view(req.user!)), auth)
     .add('POST', '/api/org', async (req) => json(201, await s.orgs.create(req.user!, req.body)), auth)

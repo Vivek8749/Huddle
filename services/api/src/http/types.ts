@@ -3,6 +3,8 @@
 export interface AuthUser {
   id: string;
   email: string | null;
+  /** False when Cognito hasn't confirmed the address. Absent in local development, which can't. */
+  emailVerified?: boolean;
 }
 
 export interface ApiRequest {

@@ -1,12 +1,12 @@
 /* First run: start an organization or join one. The step deck itself is event-deck.css. */
 .wl-page svg { flex: none; }
 .wl-page :is(a, button):focus-visible { outline: 3px solid var(--hd-poppy); outline-offset: 2px; }
-.wl-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.2rem; margin-top: 1.8rem; }
-.wl-doors button { position: relative; display: flex; min-height: 18rem; align-items: flex-end; gap: 1rem; overflow: hidden; padding: 1.5rem; border-radius: 1.5rem; background: var(--hd-plum); color: #fff; text-align: left; transition: transform .2s; }
-.wl-doors button:hover { transform: translateY(-4px) rotate(-.5deg); }
+.wl-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.2rem; margin-top: 1.8rem; }
+.wl-doors > * { position: relative; display: flex; min-height: 18rem; align-items: flex-end; gap: 1rem; overflow: hidden; padding: 1.5rem; border-radius: 1.5rem; background: var(--hd-plum); color: #fff; text-align: left; transition: transform .2s; }
+.wl-doors > *:hover { transform: translateY(-4px) rotate(-.5deg); }
 .wl-doors img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.wl-doors button::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(#32142f30, #32142ff2 85%); content: ''; }
-.wl-doors :is(span, button > svg) { position: relative; z-index: 2; }
+.wl-doors > *::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(#32142f30, #32142ff2 85%); content: ''; }
+.wl-doors :is(span, * > svg) { position: relative; z-index: 2; }
 .wl-doors span { flex: 1; }
 .wl-doors span svg { width: 2.8rem; height: 2.8rem; margin-bottom: .8rem; padding: .7rem; border-radius: 50%; background: var(--hd-cream); color: var(--hd-poppy); }
 .wl-doors b { display: block; font-family: Anton, Impact, sans-serif; font-size: clamp(1.7rem, 3.5vw, 2.3rem); font-weight: 400; line-height: 1.12; text-transform: uppercase; }
@@ -59,5 +59,5 @@
 .wl-ready :is(a, button):focus-visible { outline-color: var(--org-ink); }
 
 @media (max-width: 960px) { .wl-pass { position: static; } .wl-pass-face { min-height: 0; } .wl-pass-face i { margin-bottom: .6rem; } }
-@media (max-width: 600px) { .wl-doors button { min-height: 13rem; } }
-@media (prefers-reduced-motion: reduce) { .wl-doors button { transition: none; } .wl-doors button:hover { transform: none; } }
+@media (max-width: 600px) { .wl-doors > * { min-height: 13rem; } }
+@media (prefers-reduced-motion: reduce) { .wl-doors > * { transition: none; } .wl-doors > *:hover { transform: none; } }

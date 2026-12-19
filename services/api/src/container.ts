@@ -2,7 +2,7 @@
 import { type Config, loadConfig } from './config.js';
 import { DynamoTable } from './data/dynamo-table.js';
 import { FileTable } from './data/file-table.js';
-import { Repository } from './data/repository.js';
+import { Repository, withPersonIndex } from './data/repository.js';
 import { type AiClient, HttpAiClient, LambdaAiClient } from './integrations/ai-client.js';
 import { type Bus, EventBridgeBus, InProcessBus } from './integrations/bus.js';
 import { type Mailer, OutboxMailer, SesMailer } from './integrations/mailer.js';
@@ -15,6 +15,7 @@ import { AssistantService } from './services/assistant.service.js';
 import type { Deps } from './services/deps.js';
 import { EventsService } from './services/events.service.js';
 import { GuestsService } from './services/guests.service.js';
+import { HistoryService } from './services/history.service.js';
 import { InvitationsService } from './services/invitations.service.js';
 import { MediaService } from './services/media.service.js';
 import { NotificationsService } from './services/notifications.service.js';
@@ -31,6 +32,7 @@ export interface Services {
   publishing: PublishingService;
   invitations: InvitationsService;
   guests: GuestsService;
+  history: HistoryService;
   notifications: NotificationsService;
   publicView: PublicService;
   ask: AskService;
@@ -40,7 +42,7 @@ export interface Services {
 }
 
 export function buildServices(config: Config = loadConfig(), overrides: Partial<Deps> = {}): Services {
-  const table = config.table.kind === 'dynamodb' ? new DynamoTable(config.table.name, config.region) : new FileTable(config.table.path);
+  const table = config.table.kind === 'dynamodb' ? new DynamoTable(config.table.name, config.region) : new FileTable(config.table.path, withPersonIndex);
   const ai: AiClient = config.ai.kind === 'lambda' ? new LambdaAiClient(config.ai.functionName, config.region) : new HttpAiClient(config.ai.url);
   const mailer: Mailer = config.mail.kind === 'ses' ? new SesMailer(config.mail.from, config.region) : new OutboxMailer(config.mail.dir);
   const bus: Bus = config.bus.kind === 'eventbridge' ? new EventBridgeBus(config.bus.busName, config.region) : new InProcessBus();
@@ -65,6 +67,7 @@ export function buildServices(config: Config = loadConfig(), overrides: Partial<
     publishing: new PublishingService(deps, events),
     invitations: new InvitationsService(deps, events),
     guests,
+    history: new HistoryService(deps),
     notifications,
     publicView,
     questions: new QuestionsService(deps),

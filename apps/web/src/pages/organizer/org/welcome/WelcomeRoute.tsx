@@ -1,11 +1,13 @@
 /**
- * The first thing a new organizer sees: start an organization or join a team.
+ * The first thing someone without an organization sees: start one, join a team, or look back at events they went to.
  * A teammate's invite link (?join=CODE) opens straight on joining.
  */
-import type { OrganizerOrgView } from '@huddle/contracts';
-import { ArrowRight, Building2, KeyRound } from 'lucide-react';
+import type { OrganizerOrgView, ParticipationView } from '@huddle/contracts';
+import { ArrowRight, Building2, KeyRound, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { api } from '../../../../lib/api';
+import { useLoad } from '../../../../lib/hooks';
 import { useOrg } from '../context';
 import { CreateOrganization } from './CreateOrganization';
 import { JoinTeam } from './JoinTeam';
@@ -24,6 +26,7 @@ export function WelcomeRoute() {
   const from = (useLocation().state as { from?: string } | null)?.from;
   const [path, setPath] = useState<Path>(code ? 'join' : 'choose');
   const [created, setCreated] = useState(false);
+  const { data: tickets } = useLoad(api.myEvents, []);
   const org = orgView.organization;
 
   if (org && created) return <Ready />;
@@ -39,8 +42,8 @@ export function WelcomeRoute() {
     <div className="huddle-dashboard huddle-column wl-page">
       <header className="org-top">
         <p className="hd-eyebrow">WELCOME TO HUDDLE</p>
-        <h1>{path === 'join' ? 'Join your team' : path === 'create' ? 'Set up your organization' : 'Who are you planning with?'}</h1>
-        {path === 'choose' && <p>Events on Huddle belong to an organization: a club, a company, or just you. It gets its own page listing everything you run.</p>}
+        <h1>{path === 'join' ? 'Join your team' : path === 'create' ? 'Set up your organization' : 'What brings you here?'}</h1>
+        {path === 'choose' && <p>To run events, start an organization or join one. It can be a club, a company, or just you. Here as a guest? Your tickets are one tap away.</p>}
       </header>
       {path === 'choose' ? (
         <div className="wl-doors">
@@ -62,6 +65,15 @@ export function WelcomeRoute() {
             </span>
             <ArrowRight aria-hidden />
           </button>
+          <Link to="/app/history">
+            <img src="/landing/disco.webp" alt="" />
+            <span>
+              <Ticket aria-hidden />
+              <b>My event history</b>
+              <small>{ticketsNote(tickets)}</small>
+            </span>
+            <ArrowRight aria-hidden />
+          </Link>
         </div>
       ) : path === 'create' ? (
         <CreateOrganization onReady={finish} onBack={() => setPath('choose')} />
@@ -70,6 +82,13 @@ export function WelcomeRoute() {
       )}
     </div>
   );
+}
+
+function ticketsNote(tickets: ParticipationView[] | null): string {
+  const ahead = tickets?.filter((t) => !t.past).length ?? 0;
+  if (ahead) return ahead === 1 ? '1 event coming up' : `${ahead} events coming up`;
+  if (tickets?.length) return tickets.length === 1 ? '1 past event' : `${tickets.length} past events`;
+  return 'Events you’ve registered for';
 }
 
 function AlreadyIn({ name }: { name: string }) {

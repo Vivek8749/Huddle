@@ -13,6 +13,7 @@ import type {
   EventSummary,
   OrganizerEventView,
   OrgInviteView,
+  ParticipationView,
   OrganizerOrgView,
   PublicEventView,
   PublicOrgView,
@@ -371,6 +372,36 @@ describe('organizations and their public portals', () => {
     const renewed = (await call<OrganizerOrgView>('POST', '/api/org/code', undefined, teammate)).body.organization!.joinCode;
     expect((await call('POST', '/api/org/join', { code })).status).toBe(404);
     expect((await call('POST', '/api/org/join', { code: renewed })).status).toBe(200);
+  });
+
+  it('shows people the events they signed up for, and nobody else’s', async () => {
+    const body = { title: 'Open Mic', startsAt: '2027-01-02T18:00', endsAt: '2027-01-02T21:00', timezone: 'Asia/Kolkata', venue: 'Main Hall' };
+    const { event } = (await call('POST', '/api/events', body)).body.view;
+    // On the crew of a draft: not public yet, so not listed.
+    await call('POST', `/api/events/${event.id}/staff`, { name: 'Mate', role: 'Stage', email: 'Mate@Example.com', locationIds: [] });
+    const history = async (user: AuthUser) => (await call<{ events: ParticipationView[] }>('GET', '/api/me/events', undefined, user)).body.events;
+    expect(await history(teammate)).toEqual([]);
+
+    await call('POST', `/api/events/${event.id}/publish`, { brief: null, notify: false });
+    const guest: AuthUser = { id: 'guest-1', email: 'Asha@example.edu', emailVerified: true };
+    await call('POST', `/api/public/events/${event.slug}/registrations`, { name: 'Asha', email: 'asha@example.edu', partySize: 2, needs: ['stepFree'], note: 'private note' }, null);
+
+    expect(await history(guest)).toEqual([
+      {
+        slug: event.slug, organization: { slug: 'campus-club', name: 'Campus Club', palette: 'frost' }, title: 'Open Mic',
+        startsAt: body.startsAt, endsAt: body.endsAt, venue: 'Main Hall', palette: 'ember', past: false,
+        guest: { name: 'Asha', partySize: 2, needs: ['stepFree'] }, crew: [], lastUpdate: null,
+      },
+    ]);
+    expect(await history(teammate)).toMatchObject([{ title: 'Open Mic', guest: null, crew: ['Stage'] }]);
+    // Someone who signed up with Asha's address but never confirmed it sees nothing.
+    expect(await history({ ...guest, id: 'guest-2', emailVerified: false })).toEqual([]);
+    expect(await history(stranger)).toEqual([]); // no email on the account
+    expect((await call('GET', '/api/me/events', undefined, null)).status).toBe(401);
+
+    // Deleted events disappear.
+    await call('DELETE', `/api/events/${event.id}`);
+    expect(await history(guest)).toEqual([]);
   });
 
   it('sums up each event for the organization home', async () => {

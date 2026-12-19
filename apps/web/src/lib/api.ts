@@ -20,6 +20,7 @@ import type {
   OrganizationBody,
   OrgInviteView,
   OrgRole,
+  ParticipationView,
   OrganizerEventView,
   OrganizerOrgView,
   Palette,
@@ -103,6 +104,9 @@ export const api = {
   /** Removes a teammate, or yourself to leave. */
   removeMember: (userId: string) => request<OrganizerOrgView>('DELETE', `/org/members/${enc(userId)}`),
   joinOrg: (code: string) => request<OrganizerOrgView>('POST', '/org/join', { code }),
+
+  /** Events the signed-in person registered for or helped run. */
+  myEvents: () => request<{ events: ParticipationView[] }>('GET', '/me/events').then((r) => r.events),
 
   // organizer
   listEvents: () => request<{ events: EventSummary[] }>('GET', '/events').then((r) => r.events),

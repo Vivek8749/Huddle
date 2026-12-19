@@ -12,8 +12,8 @@
  *   SLUG#<slug>      SLUG                                 (slug → event id; enforces unique links)
  *   EVENT#<id>       MSG#<createdAt>#<id>                 chat with the assistant
  *   EVENT#<id>       VER#<000003>                         published versions
- *   EVENT#<id>       REG#<email>                          registrations (one per email)
- *   EVENT#<id>       STAFF#<id>                           crew and volunteers
+ *   EVENT#<id>       REG#<email>                          PERSON#<email>    <createdAt>   registrations (one per email)
+ *   EVENT#<id>       STAFF#<id>                           PERSON#<email>    <createdAt>   crew and volunteers
  *   EVENT#<id>       MEDIA#<id>                           photos and videos for the page
  *   EVENT#<id>       DLV#<kind>#<000003>#<type>#<id>      TOKEN#<token>     TOKEN   deliveries + acks
  */
@@ -40,6 +40,14 @@ export class DuplicateError extends Error {}
 
 const pad = (n: number) => String(n).padStart(6, '0');
 const eventPK = (id: string) => `EVENT#${id}`;
+/** Finds everything one person signed up for, across events. */
+const personIndex = (r: { email: string; createdAt: string }) => ({ GSI1PK: `PERSON#${r.email.toLowerCase()}`, GSI1SK: r.createdAt });
+
+/** Local databases from before the person index lack it on guests and crew. */
+export function withPersonIndex(item: Item): Item {
+  if (item.GSI1PK || !/^(REG|STAFF)#/.test(item.SK)) return item;
+  return { ...item, ...personIndex(item as unknown as Registration) };
+}
 
 function strip<T>(item: Item | undefined): T | undefined {
   if (!item) return undefined;
@@ -267,7 +275,7 @@ export class Repository {
   async addRegistration(registration: Registration): Promise<void> {
     try {
       await this.table.put(
-        { PK: eventPK(registration.eventId), SK: `REG#${registration.email.toLowerCase()}`, ...registration },
+        { PK: eventPK(registration.eventId), SK: `REG#${registration.email.toLowerCase()}`, ...personIndex(registration), ...registration },
         { ifNotExists: true },
       );
     } catch (err) {
@@ -283,7 +291,7 @@ export class Repository {
   // ── staff ─────────────────────────────────────────────────────────────────
 
   async putStaff(member: StaffMember): Promise<void> {
-    await this.table.put({ PK: eventPK(member.eventId), SK: `STAFF#${member.id}`, ...member });
+    await this.table.put({ PK: eventPK(member.eventId), SK: `STAFF#${member.id}`, ...personIndex(member), ...member });
   }
 
   async listStaff(eventId: string): Promise<StaffMember[]> {
@@ -294,6 +302,13 @@ export class Repository {
 
   async deleteStaff(eventId: string, staffId: string): Promise<void> {
     await this.table.delete(eventPK(eventId), `STAFF#${staffId}`);
+  }
+
+  /** Where an email address registered or is on the crew, oldest first. */
+  async listParticipation(email: string): Promise<{ registrations: Registration[]; staff: StaffMember[] }> {
+    const items = await this.table.queryIndex(`PERSON#${email.toLowerCase()}`);
+    const pick = <T>(prefix: string) => items.filter((i) => i.SK.startsWith(prefix)).map((i) => strip<T>(i)!);
+    return { registrations: pick<Registration>('REG#'), staff: pick<StaffMember>('STAFF#') };
   }
 
   // ── media ─────────────────────────────────────────────────────────────────

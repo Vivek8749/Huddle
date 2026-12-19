@@ -9,6 +9,7 @@ import { GuestEventPage } from './pages/guest/GuestEventPage';
 import { InvitePage } from './pages/guest/InvitePage';
 import { OrgPortalPage } from './pages/guest/OrgPortalPage';
 import { NotFound } from './pages/NotFound';
+import { HistoryPage } from './pages/organizer/history/HistoryPage';
 import { OrganizerLayout } from './pages/organizer/OrganizerLayout';
 import { CreateEventPage } from './pages/organizer/CreateEventPage';
 import { OrgHome } from './pages/organizer/org/home/OrgHome';
@@ -38,6 +39,7 @@ export function App() {
             <Route index element={<OrgHome />} />
             <Route path="welcome" element={<WelcomeRoute />} />
             <Route path="new" element={<CreateEventPage />} />
+            <Route path="history" element={<HistoryPage />} />
             <Route path="team" element={<TeamPage />} />
             <Route path="portal" element={<PortalEditor />} />
             <Route

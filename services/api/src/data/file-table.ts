@@ -9,11 +9,15 @@ import { ConditionFailedError, type Item, type PutOptions, type Table } from './
 export class FileTable implements Table {
   private readonly items = new Map<string, Item>();
 
-  constructor(private readonly path: string | null = null) {
+  /** `upgrade` brings items saved by older versions up to date. */
+  constructor(
+    private readonly path: string | null = null,
+    upgrade: (item: Item) => Item = (item) => item,
+  ) {
     if (path) {
       try {
         const saved = JSON.parse(readFileSync(path, 'utf8')) as Item[];
-        for (const item of saved) this.items.set(key(item.PK, item.SK), item);
+        for (const item of saved) this.items.set(key(item.PK, item.SK), upgrade(item));
       } catch {
         // first run: no file yet
       }

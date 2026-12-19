@@ -1,5 +1,5 @@
 import type { OrganizerOrgView } from '@huddle/contracts';
-import { Globe, House, LogOut, Plus, Users } from 'lucide-react';
+import { Globe, House, LogOut, Plus, Ticket, Users } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { OrgLogo } from '../../components/Brand';
@@ -12,6 +12,7 @@ import './studio/studio.css';
 import './layout.css';
 
 const SETUP = '/app/welcome';
+const HISTORY = '/app/history';
 
 const SECTIONS: Array<{ to: string; label: string; icon: ReactNode }> = [
   { to: '/app', label: 'Home', icon: <House aria-hidden /> },
@@ -53,8 +54,8 @@ export function OrganizerLayout() {
   }
   if (state === 'checking' || !orgView) return <Spinner label="Checking sign-in…" />;
   const org = orgView.organization;
-  // Everything here belongs to an organization, so setting one up comes first.
-  if (!org && location.pathname !== SETUP) return <Navigate to={SETUP} replace state={{ from: location.pathname + location.search + location.hash }} />;
+  // Running events takes an organization, so setting one up comes first. Looking back at events you went to doesn't.
+  if (!org && ![SETUP, HISTORY].includes(location.pathname)) return <Navigate to={SETUP} replace state={{ from: location.pathname + location.search + location.hash }} />;
   const guardNavigation = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (!designDirty) return;
@@ -115,6 +116,11 @@ export function OrganizerLayout() {
             </nav>
           )}
           <div className="flex items-center gap-3">
+            {(org || location.pathname === HISTORY) && (
+              <NavLink to={HISTORY} onClick={guardNavigation} className="app-history" aria-label="My event history" title="My event history">
+                <Ticket aria-hidden />
+              </NavLink>
+            )}
             <span className="hidden max-w-40 truncate text-sm text-[#755e70] lg:inline" title={currentEmail() ?? undefined}>{currentEmail()}</span>
             <Button
               variant="ghost"
