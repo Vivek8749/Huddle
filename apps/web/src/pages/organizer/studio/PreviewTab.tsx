@@ -5,7 +5,6 @@ import { PreviewFrame, PreviewModes, usePreviewMode } from './PreviewFrame';
 import { StudioSitePreview } from './StudioSitePreview';
 import { Button, EmptyState, useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
-import { absolute, eventPath } from '../../../lib/links';
 
 export function PreviewTab({
   view,
@@ -20,7 +19,7 @@ export function PreviewTab({
   const details = view.event.draft;
   if (!details) return <EmptyState icon={<Eye className="size-6" />} title="Nothing drafted yet" />;
   const live = view.event.status === 'published';
-  const url = absolute(eventPath(view.event.slug, view.event.orgSlug));
+  const url = view.guestUrl;
 
   async function discard() {
     if (!window.confirm('Throw away the unpublished changes and go back to the live version?')) return;

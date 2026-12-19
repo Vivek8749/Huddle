@@ -17,17 +17,19 @@
  *   EVENT#<id>       MEDIA#<id>                           photos and videos for the page
  *   EVENT#<id>       DLV#<kind>#<000003>#<type>#<id>      TOKEN#<token>     TOKEN   deliveries + acks
  */
-import type {
-  ChatMessage,
-  Delivery,
-  DeliveryKind,
-  EventRecord,
-  MediaItem,
-  OrgMember,
-  Organization,
-  Registration,
-  StaffMember,
-  VersionRecord,
+import {
+  type ChatMessage,
+  currentTimezone,
+  type Delivery,
+  type DeliveryKind,
+  type EventDetails,
+  type EventRecord,
+  type MediaItem,
+  type OrgMember,
+  type Organization,
+  type Registration,
+  type StaffMember,
+  type VersionRecord,
 } from '@huddle/contracts';
 import { ConditionFailedError, type Item, type Table } from './table.js';
 
@@ -41,6 +43,13 @@ function strip<T>(item: Item | undefined): T | undefined {
   if (!item) return undefined;
   const { PK: _pk, SK: _sk, GSI1PK: _g1, GSI1SK: _g2, ...rest } = item;
   return rest as T;
+}
+
+/** Events saved before timezone names were normalised still hold old ones, such as Asia/Calcutta. */
+function readEvent(item: Item | undefined): EventRecord | undefined {
+  const record = strip<EventRecord>(item);
+  const fix = (details: EventDetails | null) => details && { ...details, timezone: currentTimezone(details.timezone) };
+  return record && { ...record, draft: fix(record.draft), published: fix(record.published) };
 }
 
 export class Repository {
@@ -125,7 +134,7 @@ export class Repository {
   }
 
   async getEvent(id: string): Promise<EventRecord | undefined> {
-    return strip<EventRecord>(await this.table.get(eventPK(id), 'META'));
+    return readEvent(await this.table.get(eventPK(id), 'META'));
   }
 
   async getEventBySlug(slug: string): Promise<EventRecord | undefined> {
@@ -134,13 +143,13 @@ export class Repository {
   }
 
   async listEventsByOwner(ownerId: string): Promise<EventRecord[]> {
-    return (await this.table.queryIndex(`OWNER#${ownerId}`)).map((i) => strip<EventRecord>(i)!).reverse();
+    return (await this.table.queryIndex(`OWNER#${ownerId}`)).map((i) => readEvent(i)!).reverse();
   }
 
   /** Newest first. */
   async listEventsByOrg(orgId: string): Promise<EventRecord[]> {
     const items = await this.table.queryIndex(`ORG#${orgId}`);
-    return items.map((i) => strip<EventRecord>(i)!).reverse();
+    return items.map((i) => readEvent(i)!).reverse();
   }
 
   /** Save with optimistic locking on `updatedAt`, so two tabs can't overwrite each other. */

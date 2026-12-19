@@ -14,11 +14,11 @@ import {
   type OrganizerOrgView,
   type PublicOrganization,
   type PublicOrgView,
+  nowLocal,
 } from '@huddle/contracts';
 import { DuplicateError } from '../data/repository.js';
 import { newId, newJoinCode } from '../domain/ids.js';
 import { orgPath } from '../domain/links.js';
-import { nowLocal } from '../domain/time.js';
 import { ApiError, conflict, forbidden, notFound, parseBody } from '../http/errors.js';
 import type { AuthUser } from '../http/types.js';
 import type { Deps } from './deps.js';

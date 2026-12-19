@@ -50,6 +50,8 @@ export function Dashboard() {
     }
   }
 
+  const unlisted = events?.filter((e) => !e.orgSlug).length ?? 0;
+
   return (
     <div className="huddle-dashboard huddle-column">
       <section className="hd-welcome">
@@ -75,6 +77,11 @@ export function Dashboard() {
 
       <section className="hd-events" id="my-events" aria-labelledby="hd-events-title">
         <div className="hd-events-heading"><div><p className="hd-eyebrow">YOUR PLANS, ALL TOGETHER</p><h2 id="hd-events-title">My events <span>{events?.length ?? 0}</span></h2></div><MapPin aria-hidden="true" /></div>
+        {orgView.organization && unlisted > 0 && (
+          <Link to="/app/organization#add-events" className="hd-portal-note">
+            <span>{unlisted === 1 ? '1 event isn’t' : `${unlisted} events aren’t`} on {orgView.organization.name}’s portal.</span> <b>Add {unlisted === 1 ? 'it' : 'them'} <ArrowRight /></b>
+          </Link>
+        )}
         {loading ? <Spinner /> : error ? <ErrorNote error={error} onRetry={() => void reload()} /> : !events?.length ? <div className="hd-empty"><span>✳</span><div><h3>Your next great plan starts here.</h3><p>Create an event above and your dashboard will keep it close.</p></div></div> : <ul className="hd-event-list">{events.map((event) => <li key={event.id} className="hd-event-item"><Link to={`/app/events/${event.id}`} className="hd-event-row"><span className="hd-event-icon"><CalendarDays /></span><span className="hd-event-info"><b>{event.title}</b><small>{event.startsAt ? formatDateTime(event.startsAt) : 'Date to be confirmed'} · updated {timeAgo(event.updatedAt)}</small></span>{event.hasUnpublishedChanges && event.status === 'published' && <Badge tone="amber">Changes to publish</Badge>}<Badge tone={event.status === 'published' ? 'green' : 'slate'}>{event.status === 'published' ? 'Live' : 'Draft'}</Badge><ArrowRight className="hd-row-arrow" /></Link>{event.status === 'published' && <Link className="hd-share-link" to={`/app/events/${event.id}?share=1`}><Link2 /> Share guest link</Link>}</li>)}</ul>}
       </section>
     </div>

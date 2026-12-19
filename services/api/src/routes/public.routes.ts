@@ -13,6 +13,7 @@ export function registerPublicRoutes(router: Router, s: Services): void {
     .add('GET', '/api/health', async () => json(200, { ok: true }), open)
     .add('GET', '/api/config', async () => {
       const body: ClientConfig = {
+        publicBaseUrl: config.publicBaseUrl,
         authMode: config.auth.mode,
         cognito: config.auth.mode === 'cognito' ? { domain: config.auth.domain, clientId: config.auth.clientId, region: config.region } : null,
         features: { audio: s.deps.speech.enabled, email: s.deps.mailer.kind },

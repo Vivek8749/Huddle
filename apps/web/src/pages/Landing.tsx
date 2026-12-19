@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/dm-sans/index.css';
 import { useToast } from '../components/ui';
-import { signIn } from '../lib/auth';
+import { type AuthMode, signIn } from '../lib/auth';
 import { LandingStory } from './LandingStory';
 import './landing.css';
 
@@ -15,9 +15,9 @@ export function Landing() {
   const pageRef = useRef<HTMLElement>(null);
   const toast = useToast();
 
-  async function start() {
+  async function start(mode: AuthMode) {
     try {
-      await signIn('/app');
+      await signIn('/app', mode);
     } catch (error) {
       toast((error as Error).message || 'Could not start sign in. Please try again.', 'error');
     }
@@ -149,7 +149,7 @@ export function Landing() {
             <a href="#themes">Themes</a>
             <a href="#faq">FAQ</a>
           </nav>
-          <button className="huddle-landing__signin" type="button" onClick={() => void start()}>
+          <button className="huddle-landing__signin" type="button" onClick={() => void start('login')}>
             Sign in <ArrowUpRight size={16} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </header>
@@ -181,12 +181,12 @@ export function Landing() {
           <p className="huddle-landing__copy">
             Plan your event with AI and keep everyone in the loop with one live link.
           </p>
-          <button className="huddle-landing__cta" type="button" onClick={() => void start()}>
+          <button className="huddle-landing__cta" type="button" onClick={() => void start('register')}>
             Create an event <ArrowUpRight size={19} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </div>
       </section>
-      <LandingStory onStart={() => void start()} />
+      <LandingStory onStart={() => void start('register')} />
     </main>
   );
 }

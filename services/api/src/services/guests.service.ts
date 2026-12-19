@@ -6,10 +6,10 @@ import {
   RegistrationInput,
   type StaffMember,
   StaffInput,
+  nowLocal,
 } from '@huddle/contracts';
 import { DuplicateError } from '../data/repository.js';
 import { newId } from '../domain/ids.js';
-import { nowLocal } from '../domain/time.js';
 import { ApiError, notFound, parseBody } from '../http/errors.js';
 import type { Deps } from './deps.js';
 

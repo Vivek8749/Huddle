@@ -3,19 +3,24 @@ import type { OrganizerOrgView, Palette } from '@huddle/contracts';
 import { Building2, KeyRound } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { PalettePicker } from '../../../components/Brand';
-import { Button, ErrorNote } from '../../../components/ui';
+import { Button, ErrorNote, useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
+import { loadConfig } from '../../../lib/config';
+import { useLoad } from '../../../lib/hooks';
 import { slugify } from '../../../lib/links';
+import { EventPicker, usePersonalEvents } from './PortalEvents';
 
 export function OrgSetup({ onReady }: { onReady: (view: OrganizerOrgView) => void }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-bold">Set up your organization</h1>
-      <p className="mt-2 max-w-2xl text-slate-600">
-        Your club, department or company gets its own events portal, with every event you publish listed in one place, like a
-        careers site for your events. Teammates join with a code and manage events together.
-      </p>
-      <div className="mt-8 grid gap-6 md:grid-cols-[1.4fr_1fr]">
+    <div className="huddle-dashboard huddle-column">
+      <header className="org-hero">
+        <div>
+          <p className="hd-eyebrow">BETTER TOGETHER</p>
+          <h1>Set up your organization</h1>
+          <p>Your club, department or company gets its own portal listing every event you publish. Teammates join with a code and manage events together.</p>
+        </div>
+      </header>
+      <div className="org-grid">
         <CreateForm onReady={onReady} />
         <JoinForm onReady={onReady} />
       </div>
@@ -24,6 +29,10 @@ export function OrgSetup({ onReady }: { onReady: (view: OrganizerOrgView) => voi
 }
 
 function CreateForm({ onReady }: { onReady: (view: OrganizerOrgView) => void }) {
+  const toast = useToast();
+  const { personal } = usePersonalEvents();
+  const { data: config } = useLoad(loadConfig, []);
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
@@ -33,13 +42,17 @@ function CreateForm({ onReady }: { onReady: (view: OrganizerOrgView) => void }) 
   const [error, setError] = useState<string | null>(null);
 
   const effectiveSlug = slugEdited ? slug : slugify(name);
+  const chosen = personal.filter((e) => !skipped.includes(e.id)).map((e) => e.id);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      onReady(await api.createOrg({ name, slug: effectiveSlug, tagline, palette }));
+      const view = await api.createOrg({ name, slug: effectiveSlug, tagline, palette });
+      // The organization exists now. If this part fails, its settings page offers the same events again.
+      if (chosen.length) await api.addOrgEvents(chosen).catch(() => toast('Your events couldn’t be added to the portal. Try again below.', 'error'));
+      onReady(view);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -47,25 +60,20 @@ function CreateForm({ onReady }: { onReady: (view: OrganizerOrgView) => void }) 
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-6">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <Building2 className="size-5 text-cue-600" aria-hidden /> Create an organization
+    <form onSubmit={submit} className="org-panel">
+      <h2>
+        <Building2 aria-hidden /> Create an organization
       </h2>
       <div>
-        <label className="label" htmlFor="org-name">
-          Name
-        </label>
-        <input id="org-name" className="input" required minLength={2} maxLength={80} placeholder="e.g. Student Activities Council" value={name} onChange={(e) => setName(e.target.value)} />
+        <label htmlFor="org-name">Name</label>
+        <input id="org-name" required minLength={2} maxLength={80} placeholder="e.g. Student Activities Council" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
-        <label className="label" htmlFor="org-slug">
-          Portal address
-        </label>
-        <div className="flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-900/10">
-          <span className="truncate pl-3 text-sm text-slate-400">{window.location.host}/</span>
+        <label htmlFor="org-slug">Portal address</label>
+        <div className="org-address">
+          <span>{config?.publicBaseUrl.replace(/^https?:\/\//, '')}/</span>
           <input
             id="org-slug"
-            className="min-w-0 flex-1 rounded-r-xl bg-transparent py-2 pr-3 text-sm outline-none"
             required
             pattern="[a-z0-9]([a-z0-9]|-){1,38}[a-z0-9]"
             title="3-40 lowercase letters, numbers or dashes"
@@ -76,20 +84,25 @@ function CreateForm({ onReady }: { onReady: (view: OrganizerOrgView) => void }) 
             }}
           />
         </div>
-        <p className="mt-1 text-xs text-slate-500">Guests find all your events here. It can’t be changed later, so links keep working.</p>
+        <p className="org-hint">It can’t be changed later, so links keep working.</p>
       </div>
       <div>
-        <label className="label" htmlFor="org-tagline">
-          Tagline (optional)
-        </label>
-        <input id="org-tagline" className="input" maxLength={140} placeholder="e.g. Campus life, all year round" value={tagline} onChange={(e) => setTagline(e.target.value)} />
+        <label htmlFor="org-tagline">Tagline (optional)</label>
+        <input id="org-tagline" maxLength={140} placeholder="e.g. Campus life, all year round" value={tagline} onChange={(e) => setTagline(e.target.value)} />
       </div>
       <div>
-        <p className="label">Brand colours</p>
+        <p className="org-label">Brand colours</p>
         <PalettePicker value={palette} onChange={setPalette} />
       </div>
+      {personal.length > 0 && (
+        <div>
+          <p className="org-label">Put these events on the portal</p>
+          <EventPicker events={personal} skipped={skipped} onChange={setSkipped} />
+          <p className="org-hint">Guests see the live ones. Teammates who join can manage them all.</p>
+        </div>
+      )}
       {error && <ErrorNote error={error} />}
-      <Button type="submit" variant="cue" busy={busy} disabled={name.trim().length < 2 || effectiveSlug.length < 3}>
+      <Button type="submit" className="org-main" busy={busy} disabled={name.trim().length < 2 || effectiveSlug.length < 3}>
         Create organization
       </Button>
     </form>
@@ -114,18 +127,16 @@ function JoinForm({ onReady }: { onReady: (view: OrganizerOrgView) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="card h-fit space-y-4 p-6">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <KeyRound className="size-5 text-cue-600" aria-hidden /> Join your team
+    <form onSubmit={submit} className="org-panel">
+      <h2>
+        <KeyRound aria-hidden /> Join your team
       </h2>
-      <p className="text-sm text-slate-600">Ask the organization’s owner for its join code. You’ll see and manage the same events.</p>
+      <p>Ask the organization’s owner for its join code. You’ll see and manage the same events.</p>
       <div>
-        <label className="label" htmlFor="join-code">
-          Join code
-        </label>
+        <label htmlFor="join-code">Join code</label>
         <input
           id="join-code"
-          className="input font-mono tracking-widest uppercase"
+          className="org-join"
           required
           maxLength={8}
           placeholder="K7QM2XPA"
@@ -134,7 +145,7 @@ function JoinForm({ onReady }: { onReady: (view: OrganizerOrgView) => void }) {
         />
       </div>
       {error && <ErrorNote error={error} />}
-      <Button type="submit" variant="secondary" busy={busy} disabled={code.length !== 8}>
+      <Button type="submit" className="org-main" busy={busy} disabled={code.length !== 8}>
         Join organization
       </Button>
     </form>

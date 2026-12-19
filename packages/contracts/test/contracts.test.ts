@@ -21,6 +21,10 @@ describe('EventDetailsSchema', () => {
     expect(EventDetailsSchema.safeParse(fixture).success).toBe(true);
   });
 
+  it('stores the current name of a timezone', () => {
+    expect(EventDetailsSchema.parse({ ...fixture, timezone: 'Asia/Calcutta' }).timezone).toBe('Asia/Kolkata');
+  });
+
   it('rejects a session pointing at an unknown location', () => {
     const bad = structuredClone(fixture);
     bad.sessions[0]!.locationId = 'nowhere';

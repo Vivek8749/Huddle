@@ -83,6 +83,14 @@ To use the real model with your AWS credentials, run:
 AI_PROVIDER=bedrock npm run dev
 ```
 
+Links that people share (event pages, portals, QR codes, emails) all start with `PUBLIC_BASE_URL`, which is `http://localhost:5173` by default. If you share the local app through a tunnel, set it to the tunnel's address:
+
+```bash
+PUBLIC_BASE_URL=https://your-tunnel.example npm run dev
+```
+
+On AWS, the template sets it to the CloudFront address.
+
 ### Tests
 
 ```bash

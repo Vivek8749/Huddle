@@ -15,6 +15,7 @@ export function registerOrganizerRoutes(router: Router, s: Services): void {
     .add('GET', '/api/org', async (req) => json(200, await s.orgs.view(req.user!)), auth)
     .add('POST', '/api/org', async (req) => json(201, await s.orgs.create(req.user!, req.body)), auth)
     .add('PUT', '/api/org', async (req) => json(200, await s.orgs.update(req.user!, req.body)), auth)
+    .add('POST', '/api/org/events', async (req) => json(200, { events: await s.events.addToOrganization(req.user!, req.body) }), auth)
     .add('POST', '/api/org/join', async (req) => json(200, await s.orgs.join(req.user!, req.body)), auth)
 
     .add('GET', '/api/events', async (req) => json(200, { events: await s.events.list(req.user!) }), auth)

@@ -42,7 +42,7 @@ export function InvitePage() {
       <InvitationCard
         ref={card}
         details={view.details}
-        url={`${window.location.origin}${page}`}
+        url={view.url}
         className="w-[min(100%,36rem,calc((100svh-7rem)*0.8))] min-w-[min(100%,17rem)] rounded-3xl shadow-2xl"
       />
       <div className="flex flex-wrap justify-center gap-2.5">

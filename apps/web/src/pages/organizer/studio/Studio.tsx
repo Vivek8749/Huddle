@@ -20,7 +20,6 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Badge, Button, cx, ErrorNote, Spinner, useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
-import { absolute, eventPath } from '../../../lib/links';
 import { useLoad } from '../../../lib/hooks';
 import { ChatPanel } from './ChatPanel';
 import { ContentTab } from './ContentTab';
@@ -118,7 +117,7 @@ export function Studio() {
     if (res.view.hasUnpublishedChanges) setTab('page');
   };
 
-  const eventUrl = absolute(eventPath(record.slug, record.orgSlug));
+  const eventUrl = v.guestUrl;
   async function copyLink(url: string) {
     try {
       await navigator.clipboard.writeText(url);
@@ -246,6 +245,7 @@ export function Studio() {
                   key={key}
                   type="button"
                   className="studio-nav-item"
+                  aria-label={count === undefined ? label : `${label}, ${count}${key === 'page' ? ' unpublished changes' : ''}`}
                   aria-current={tab === key ? 'page' : undefined}
                   onClick={() => setTab(key)}
                 >
@@ -254,7 +254,6 @@ export function Studio() {
                   {count !== undefined && (
                     <span className={cx('studio-nav-count', key === 'page' && 'is-pending')}>
                       {count}
-                      {key === 'page' && <span className="sr-only"> unpublished changes</span>}
                     </span>
                   )}
                 </button>
@@ -264,10 +263,11 @@ export function Studio() {
           <button
             type="button"
             className="studio-nav-item studio-nav-toggle"
+            aria-label={navCollapsed ? 'Keep menu open' : 'Collapse menu'}
             onClick={toggleNav}
           >
             {navCollapsed ? <Pin /> : <PanelLeftClose />}
-            <span>{navCollapsed ? 'Keep open' : 'Collapse menu'}</span>
+            <span>{navCollapsed ? 'Keep menu open' : 'Collapse menu'}</span>
           </button>
         </nav>
         <section

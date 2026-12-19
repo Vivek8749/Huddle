@@ -47,12 +47,19 @@ function cognito(config: ClientConfig) {
   return config.cognito;
 }
 
-export async function signIn(returnTo = '/app'): Promise<void> {
+export type AuthMode = 'login' | 'register';
+
+/** Opens sign-in, or account creation for people who are starting out. */
+export async function signIn(returnTo = '/app', mode: AuthMode = 'login'): Promise<void> {
   const config = await loadConfig();
   if (config.authMode === 'dev') {
     const target = safeReturnTo(returnTo);
     if (await isSignedIn()) window.location.assign(target);
-    else window.location.assign(`/auth/login?returnTo=${encodeURIComponent(target)}`);
+    else window.location.assign(`/auth/login?${new URLSearchParams({ ...(mode === 'register' && { mode }), returnTo: target })}`);
+    return;
+  }
+  if (mode === 'register' && (await isSignedIn())) {
+    window.location.assign(safeReturnTo(returnTo));
     return;
   }
   const { domain, clientId } = cognito(config);
@@ -69,7 +76,8 @@ export async function signIn(returnTo = '/app'): Promise<void> {
     code_challenge: challenge,
     state,
   });
-  window.location.assign(`https://${domain}/oauth2/authorize?${params}`);
+  // Cognito's sign-up page takes the same parameters as its authorize endpoint.
+  window.location.assign(`https://${domain}/${mode === 'register' ? 'signup' : 'oauth2/authorize'}?${params}`);
 }
 
 /** Handles /auth/callback. Returns where to go next. */
@@ -154,6 +162,10 @@ export async function register(email: string, password: string): Promise<DevUser
 export async function login(email: string, password: string): Promise<DevUser> {
   if ((await loadConfig()).authMode !== 'dev') throw new Error('Use the secure sign-in button to continue.');
   return devAuth('login', email, password);
+}
+
+export function requestedMode(): AuthMode {
+  return new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login';
 }
 
 export function requestedReturnTo(): string {

@@ -130,56 +130,52 @@ export function EventBody({
 
         {lead}
 
-        {show('schedule') && (
+        {show('schedule') && sessions.length > 0 && (
           <section aria-labelledby="schedule-heading">
             <h2 id="schedule-heading" className={cx('mb-4', skin.heading)}>
               Schedule
             </h2>
-            {sessions.length === 0 ? (
-              <p className={skin.muted}>The schedule will appear here.</p>
-            ) : (
-              <ol className="space-y-3">
-                {sessions.map((s, i) => {
-                  const place = locations.get(s.locationId);
-                  const changed = changedSessions.has(s.id);
-                  const newDay = i === 0 || sessions[i - 1]!.startsAt.slice(0, 10) !== s.startsAt.slice(0, 10);
-                  const color = skin.venueColors ? venueColor.get(s.locationId) : undefined;
-                  return (
-                    <li key={s.id}>
-                      {newDay && multiDay && <p className={cx('mt-4 mb-2 text-sm font-semibold', skin.muted)}>{formatDate(s.startsAt)}</p>}
-                      <div
-                        className={cx('flex gap-4 p-4 transition-shadow', skin.card, changed && flash)}
-                        style={color ? { borderLeft: `4px solid ${color}` } : undefined}
-                      >
-                        <div className="w-20 shrink-0 pt-0.5 text-right">
-                          <p className={cx('text-sm font-bold', skin.title)}>{formatTime(s.startsAt)}</p>
-                          <p className={cx('text-xs', skin.muted)}>{formatTime(s.endsAt)}</p>
-                        </div>
-                        <div className="min-w-0 flex-1 border-l border-current/10 pl-4">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className={cx('font-semibold', skin.title)}>{s.title}</h3>
-                            {changed && <UpdatedBadge />}
-                          </div>
-                          {place && (
-                            <p className={cx('mt-1 inline-flex items-center gap-1.5 text-sm', changed ? 'font-semibold text-cue-600' : skin.text)}>
-                              {place.indoor ? <DoorOpen className="size-4" aria-hidden /> : <Sun className="size-4" aria-hidden />}
-                              <span style={color && !changed ? { color } : undefined}>{place.name}</span>
-                              <span className={cx('text-xs font-normal', skin.muted)}>· {place.indoor ? 'indoors' : 'outdoors'}</span>
-                            </p>
-                          )}
-                          {s.description && <p className={cx('mt-1 text-sm', skin.text)}>{s.description}</p>}
-                          {s.host && (
-                            <p className={cx('mt-1 inline-flex items-center gap-1 text-xs', skin.muted)}>
-                              <Users className="size-3.5" aria-hidden /> {s.host}
-                            </p>
-                          )}
-                        </div>
+            <ol className="space-y-3">
+              {sessions.map((s, i) => {
+                const place = locations.get(s.locationId);
+                const changed = changedSessions.has(s.id);
+                const newDay = i === 0 || sessions[i - 1]!.startsAt.slice(0, 10) !== s.startsAt.slice(0, 10);
+                const color = skin.venueColors ? venueColor.get(s.locationId) : undefined;
+                return (
+                  <li key={s.id}>
+                    {newDay && multiDay && <p className={cx('mt-4 mb-2 text-sm font-semibold', skin.muted)}>{formatDate(s.startsAt)}</p>}
+                    <div
+                      className={cx('flex gap-4 p-4 transition-shadow', skin.card, changed && flash)}
+                      style={color ? { borderLeft: `4px solid ${color}` } : undefined}
+                    >
+                      <div className="w-20 shrink-0 pt-0.5 text-right">
+                        <p className={cx('text-sm font-bold', skin.title)}>{formatTime(s.startsAt)}</p>
+                        <p className={cx('text-xs', skin.muted)}>{formatTime(s.endsAt)}</p>
                       </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
+                      <div className="min-w-0 flex-1 border-l border-current/10 pl-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className={cx('font-semibold', skin.title)}>{s.title}</h3>
+                          {changed && <UpdatedBadge />}
+                        </div>
+                        {place && (
+                          <p className={cx('mt-1 inline-flex items-center gap-1.5 text-sm', changed ? 'font-semibold text-cue-600' : skin.text)}>
+                            {place.indoor ? <DoorOpen className="size-4" aria-hidden /> : <Sun className="size-4" aria-hidden />}
+                            <span style={color && !changed ? { color } : undefined}>{place.name}</span>
+                            <span className={cx('text-xs font-normal', skin.muted)}>· {place.indoor ? 'indoors' : 'outdoors'}</span>
+                          </p>
+                        )}
+                        {s.description && <p className={cx('mt-1 text-sm', skin.text)}>{s.description}</p>}
+                        {s.host && (
+                          <p className={cx('mt-1 inline-flex items-center gap-1 text-xs', skin.muted)}>
+                            <Users className="size-3.5" aria-hidden /> {s.host}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
         )}
 

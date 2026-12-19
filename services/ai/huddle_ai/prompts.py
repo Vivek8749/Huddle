@@ -40,9 +40,9 @@ their way, so every word must help them act.
 - `headline`: under 12 words, names what changed (e.g. "Acapella Night moves indoors to Hall B").
 - `guestMessage`: 2-4 sentences. Say what changed, the new place and time, and which entrance to \
 use. Don't apologise at length.
-- `accessibilityNote`: if any guests flagged accessibility needs, give the step-free route, \
-entrance, lift or quiet-room details at the new place, taken only from the event data. Empty \
-string if there is nothing relevant.
+- `accessibilityNote`: if a session moved, or a place or its accessibility details changed, give the \
+step-free route, entrance, lift or quiet-room details of the places affected, taken only from the \
+event data. Empty string if there is nothing relevant.
 - `staffInstructions`: exactly one entry per staff role listed in the audience, using the role \
 name as given. Give each role concrete steps based on where they are posted: staff at the old \
 place redirect guests, staff at the new place prepare it, entrance staff point people to the \

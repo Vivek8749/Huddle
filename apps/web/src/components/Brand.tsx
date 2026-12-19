@@ -14,7 +14,7 @@ export function OrgLogo({ name, palette, size = 'md', className }: { name: strin
   return (
     <span
       aria-hidden
-      className={cx('inline-flex shrink-0 items-center justify-center font-display font-bold ring-1 ring-white/20', sizes[size], className)}
+      className={cx('inline-flex shrink-0 items-center justify-center font-extrabold ring-1 ring-white/20', sizes[size], className)}
       style={{ backgroundImage: `linear-gradient(135deg, ${c.bg2}, ${c.bg})`, color: c.accent }}
     >
       {initials(name)}

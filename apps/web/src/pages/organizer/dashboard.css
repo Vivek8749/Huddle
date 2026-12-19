@@ -48,6 +48,10 @@
 .huddle-dashboard .hd-events-heading > svg { width: 2rem; height: 2rem; color: #d9a69a; }
 .huddle-dashboard .hd-events-heading h2 { display: flex; align-items: center; gap: .65rem; }
 .huddle-dashboard .hd-events-heading h2 span { display: grid; min-width: 1.7rem; height: 1.7rem; place-items: center; border-radius: 50%; background: var(--hd-pink); font: 800 .7rem 'DM Sans Variable', sans-serif; }
+.huddle-dashboard .hd-portal-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; margin-bottom: .8rem; padding: .7rem 1rem; border-radius: .9rem; background: var(--hd-butter); color: inherit; font-size: .84rem; text-decoration: none; }
+.huddle-dashboard .hd-portal-note b { display: inline-flex; align-items: center; gap: .35rem; }
+.huddle-dashboard .hd-portal-note:hover b { text-decoration: underline; }
+.huddle-dashboard .hd-portal-note svg { width: .95rem; height: .95rem; }
 .huddle-dashboard .hd-event-list { overflow: hidden; margin: 0; padding: 0; border: 1px solid #32142f18; border-radius: 1rem; background: #fffaf1; list-style: none; }
 .huddle-dashboard .hd-event-list li + li { border-top: 1px solid #32142f16; }
 .huddle-dashboard .hd-event-item { position: relative; }

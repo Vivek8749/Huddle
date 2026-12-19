@@ -2,7 +2,7 @@
  * Create an event by tapping cards instead of filling in a form. Each choice prints onto the
  * ticket beside the deck, and tapping a line on the ticket jumps back to that card.
  */
-import type { CreateEventBody, OrganizerEventView, Theme } from '@huddle/contracts';
+import { type CreateEventBody, currentTimezone, type OrganizerEventView, type Theme } from '@huddle/contracts';
 import {
   ArrowLeft,
   ArrowRight,
@@ -120,11 +120,18 @@ export function EventDeck({
   const [days] = useState(() => upcomingDays(28));
   const question = useRef<HTMLHeadingElement>(null);
   const datePicker = useRef<HTMLInputElement>(null);
+  const deck = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
 
   // Announce each new card to screen readers, but don't steal focus when the page first loads.
+  // Cards differ in height, so the page can end up past the new one. Go back to its top if so.
   useEffect(() => {
-    if (moved.current) question.current?.focus({ preventScroll: true });
+    if (!moved.current) return;
+    question.current?.focus({ preventScroll: true });
+    const { top } = deck.current!.getBoundingClientRect();
+    if (top >= parseFloat(getComputedStyle(deck.current!).scrollMarginTop) && top < window.innerHeight / 2) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    deck.current!.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
   }, [step]);
 
   const go = (next: number) => {
@@ -147,7 +154,7 @@ export function EventDeck({
       title: title.trim(),
       startsAt: localDateTime(day, start),
       endsAt: localDateTime(day, start + length),
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      timezone: currentTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
       venue: hasVenue || undefined,
       indoor: hasVenue ? place === 'indoor' : undefined,
       description: description || undefined,
@@ -262,7 +269,7 @@ export function EventDeck({
       </div>
       <div className="deck-grid deck-times" role="group" aria-label="Start time">
         {TIMES.map((t) => (
-          <button key={t.name} type="button" className="deck-tile" aria-pressed={start === t.minutes} onClick={() => setStart(t.minutes)}>
+          <button key={t.name} type="button" className="deck-tile" aria-label={`${t.name}, ${clock(t.minutes)}`} aria-pressed={start === t.minutes} onClick={() => setStart(t.minutes)}>
             {t.icon}
             <b>{t.name}</b>
             <small>{clock(t.minutes)}</small>
@@ -294,13 +301,13 @@ export function EventDeck({
     <div key="where" className="deck-stack">
       <div className="deck-grid deck-places" role="group" aria-label="Type of place">
         {(Object.keys(PLACES) as Array<keyof typeof PLACES>).map((key) => (
-          <button key={key} type="button" className="deck-tile" aria-pressed={place === key} onClick={() => setPlace(key)}>
+          <button key={key} type="button" className="deck-tile" aria-label={`${PLACES[key].name}: ${PLACES[key].tag}`} aria-pressed={place === key} onClick={() => setPlace(key)}>
             {PLACES[key].icon}
             <b>{PLACES[key].name}</b>
             <small>{PLACES[key].tag}</small>
           </button>
         ))}
-        <button type="button" className="deck-tile" aria-pressed={place === 'later'} onClick={() => setPlace('later')}>
+        <button type="button" className="deck-tile" aria-label="Decide later: add it before you publish" aria-pressed={place === 'later'} onClick={() => setPlace('later')}>
           <Sparkles />
           <b>Decide later</b>
           <small>Add it before you publish</small>
@@ -373,7 +380,7 @@ export function EventDeck({
 
   return (
     <div className="event-deck">
-      <div className="deck-main">
+      <div ref={deck} className="deck-main">
         <ol className="deck-steps" aria-label="Steps">
           {STEPS.map((name, i) => (
             <li key={name}>

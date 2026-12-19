@@ -3,7 +3,6 @@ import { AlertTriangle, Bell, CheckCircle2, Mail, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge, Button, ErrorNote, Modal, Spinner } from '../../../components/ui';
 import { api } from '../../../lib/api';
-import { absolute, eventPath } from '../../../lib/links';
 
 /**
  * Review before publishing. For updates: the code-computed list of changes, the AI-drafted
@@ -51,7 +50,7 @@ export function PublishDialog({
   }
 
   const title = preview?.firstPublish ? 'Publish your event page' : 'Review update before publishing';
-  const eventUrl = absolute(eventPath(view.event.slug, view.event.orgSlug));
+  const eventUrl = view.guestUrl;
 
   return (
     <Modal title={title} onClose={onClose} wide>
@@ -88,7 +87,11 @@ export function PublishDialog({
                         <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-slate-400" />
                       )}
                       <span className="flex-1">{c.text}</span>
-                      {c.critical && <Badge tone="amber">Time / place</Badge>}
+                      {c.field === 'accessibility' ? (
+                        <Badge tone="blue">Access</Badge>
+                      ) : (
+                        c.critical && <Badge tone="amber">Time / place</Badge>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -5,10 +5,10 @@ import {
   type EventDetails,
   EventDetailsSchema,
   type EventRecord,
+  nowLocal,
 } from '@huddle/contracts';
 import { DuplicateError } from '../data/repository.js';
 import { makeSlug, newId } from '../domain/ids.js';
-import { nowLocal } from '../domain/time.js';
 import { ApiError, tooMany } from '../http/errors.js';
 import type { AuthUser } from '../http/types.js';
 import type { Deps } from './deps.js';

@@ -4,6 +4,7 @@
  * /fixtures/winter-festival.event.json in their tests to keep them in sync.
  */
 import { z } from 'zod';
+import { currentTimezone } from './timezone.js';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -56,7 +57,7 @@ export const EventDetailsSchema = z
     description: z.string().max(5000),
     startsAt: localDateTime,
     endsAt: localDateTime,
-    timezone: z.string().min(1).max(64),
+    timezone: z.string().min(1).max(64).overwrite(currentTimezone),
     hostName: z.string().max(200),
     contactEmail: z.string().max(320).nullable(),
     locations: z.array(LocationSchema).max(50),

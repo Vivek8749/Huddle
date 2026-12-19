@@ -20,6 +20,10 @@ export class PublicService {
     return record as EventRecord & { published: NonNullable<EventRecord['published']> };
   }
 
+  private url(record: EventRecord): string {
+    return `${this.d.config.publicBaseUrl}${eventPath(record)}`;
+  }
+
   async view(slug: string): Promise<PublicEventView> {
     const record = await this.requirePublished(slug);
     const [registrations, media, org] = await Promise.all([
@@ -29,6 +33,7 @@ export class PublicService {
     ]);
     return {
       slug: record.slug,
+      url: this.url(record),
       organization: org ? toPublicOrganization(org) : null,
       version: record.version,
       publishedAt: record.publishedAt,
@@ -44,7 +49,7 @@ export class PublicService {
 
   async calendar(slug: string): Promise<string> {
     const record = await this.requirePublished(slug);
-    return buildIcs(record.published, record.slug, `${this.d.config.publicBaseUrl}${eventPath(record)}`, record.version);
+    return buildIcs(record.published, record.slug, this.url(record), record.version);
   }
 
   /** Spoken version of the latest update (Amazon Polly). */

@@ -6,6 +6,7 @@
 import {
   type EventDetails,
   formatRange,
+  nowLocal,
   PALETTE_COLORS,
   type PublicMedia,
   type SiteBlock,
@@ -214,7 +215,8 @@ function PosterHero({ details, hero, extra, liveLabel, registerHref }: HeroProps
   );
 }
 
-function SummitHero({ details, hero, liveLabel, registerHref }: HeroProps) {
+function SummitHero({ details, site, hero, liveLabel, registerHref }: HeroProps) {
+  const hasSchedule = details.sessions.length > 0 && !site.hidden.includes('schedule');
   return (
     <header className="border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
       <div className={cx('mx-auto grid max-w-5xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16', hero && 'md:grid-cols-2')}>
@@ -228,9 +230,11 @@ function SummitHero({ details, hero, liveLabel, registerHref }: HeroProps) {
           <HeroFacts details={details} accent="var(--accent)" className="text-slate-700" />
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaButton href={registerHref} className="rounded-lg" />
-            <a href="#schedule-heading" className="inline-flex items-center rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-              See schedule
-            </a>
+            {hasSchedule && (
+              <a href="#schedule-heading" className="inline-flex items-center rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                See schedule
+              </a>
+            )}
           </div>
         </div>
         {hero && (
@@ -258,6 +262,13 @@ function StickyBar({ details, registerHref }: { details: EventDetails; registerH
   );
 }
 
+/** "Tonight" is only true on the day itself, where the event is. */
+function nightLabel({ startsAt, endsAt, timezone }: EventDetails): string {
+  const now = nowLocal(timezone);
+  if (now.slice(0, 10) !== startsAt.slice(0, 10) || now > endsAt) return 'You’re invited';
+  return startsAt.slice(11) >= '17:00' ? 'Tonight' : 'Today';
+}
+
 function NightHero({ details, hero, liveLabel, registerHref }: HeroProps) {
   return (
     <header
@@ -276,7 +287,7 @@ function NightHero({ details, hero, liveLabel, registerHref }: HeroProps) {
       <div className="relative mx-auto w-full max-w-5xl px-5 pt-24 pb-12 sm:px-8">
         <Chips liveLabel={liveLabel} registerHref={registerHref} dark />
         <p className="mt-6 text-xs font-bold tracking-[0.3em] uppercase [text-shadow:0_0_12px_var(--accent)]" style={{ color: 'var(--accent)' }}>
-          {details.hostName || 'Tonight'}
+          {details.hostName || nightLabel(details)}
         </p>
         <h1 className="mt-3 max-w-3xl text-5xl leading-[0.95] font-black tracking-tight [text-shadow:0_0_32px_var(--accent)] sm:text-7xl">{details.title}</h1>
         {details.tagline && <p className="mt-4 max-w-xl text-lg text-slate-200">{details.tagline}</p>}

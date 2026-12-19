@@ -5,7 +5,6 @@ import { useRef, useState } from 'react';
 import { downloadPng } from '../../../components/invitation/download';
 import { useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
-import { absolute, eventPath } from '../../../lib/links';
 import { CardEditor } from './invitation/CardEditor';
 import { EmailInvites } from './invitation/EmailInvites';
 import './invitation/invitation.css';
@@ -33,7 +32,7 @@ export function InvitationTab({
   const [downloading, setDownloading] = useState(false);
   const card = useRef<SVGSVGElement>(null);
   const live = event.status === 'published';
-  const eventUrl = absolute(eventPath(event.slug, event.orgSlug));
+  const eventUrl = view.guestUrl;
   const inviteUrl = `${eventUrl}/invite`;
 
   function edit(next: Invitation) {

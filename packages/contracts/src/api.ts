@@ -6,6 +6,7 @@ import type { Change } from './diff.js';
 import { type EventDetails, type Palette, PaletteSchema } from './event.js';
 import { localDateTime } from './event.js';
 import type { PublicMedia, SiteDesign } from './site.js';
+import { currentTimezone } from './timezone.js';
 
 // ── Accessibility needs guests can flag at registration ────────────────────
 
@@ -249,7 +250,8 @@ export const CreateEventInput = z.object({
       } catch {
         return false;
       }
-    }),
+    })
+    .overwrite(currentTimezone),
   venue: z.string().trim().max(200).optional(),
   /** Whether the venue is indoors; guests see it as a label on the place. */
   indoor: z.boolean().optional(),
@@ -260,6 +262,9 @@ export const CreateEventInput = z.object({
   path: ['endsAt'],
 });
 export type CreateEventBody = z.input<typeof CreateEventInput>;
+
+/** Personal events to list on the organization's portal. */
+export const AddOrgEventsInput = z.object({ eventIds: z.array(z.string().min(1).max(64)).min(1).max(100) });
 
 export const CreateFromMessageInput = SendMessageInput.extend({ scope: CreateEventScopeSchema.optional() });
 
@@ -394,6 +399,8 @@ export interface PublicOrgView {
 
 export interface PublicEventView {
   slug: string;
+  /** The full link to this page, for QR codes and sharing. */
+  url: string;
   organization: PublicOrganization | null;
   version: number;
   publishedAt: string | null;
@@ -420,6 +427,8 @@ export interface AckView {
 }
 
 export interface ClientConfig {
+  /** Where guests reach the site. Every link people share starts with it. */
+  publicBaseUrl: string;
   authMode: 'dev' | 'cognito';
   cognito: { domain: string; clientId: string; region: string } | null;
   features: { audio: boolean; email: 'ses' | 'outbox' };

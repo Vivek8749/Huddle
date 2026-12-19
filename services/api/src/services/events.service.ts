@@ -1,4 +1,5 @@
 import {
+  AddOrgEventsInput,
   computeChanges,
   type EventDetails,
   EventDetailsSchema,
@@ -113,6 +114,25 @@ export class EventsService {
     record.draft = structuredClone(record.published);
     await this.save(record, previous);
     return this.view(record);
+  }
+
+  /**
+   * Hand the user's own events over to their organization, so the portal lists them and teammates can
+   * manage them. Links change to /<organization>/<event>; the old /e/ links keep redirecting there.
+   */
+  async addToOrganization(user: AuthUser, body: unknown): Promise<EventSummary[]> {
+    const { eventIds } = parseBody(AddOrgEventsInput, body);
+    const membership = await this.d.repo.getMembership(user.id);
+    const org = membership && (await this.d.repo.getOrganization(membership.orgId));
+    if (!org) throw new ApiError(409, 'org_required', 'Set up or join an organization first.');
+    const records = await Promise.all([...new Set(eventIds)].map((id) => this.requireOwned(id, user)));
+    for (const record of records.filter((r) => !r.orgId)) {
+      const previous = record.updatedAt;
+      record.orgId = org.id;
+      record.orgSlug = org.slug;
+      await this.save(record, previous);
+    }
+    return this.list(user);
   }
 
   async remove(record: EventRecord): Promise<void> {

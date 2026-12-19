@@ -72,6 +72,8 @@ export const api = {
   getOrg: () => request<OrganizerOrgView>('GET', '/org'),
   createOrg: (body: CreateOrganizationBody) => request<OrganizerOrgView>('POST', '/org', body),
   updateOrg: (body: OrganizationBody) => request<OrganizerOrgView>('PUT', '/org', body),
+  /** Lists personal events on the organization's portal and shares them with teammates. */
+  addOrgEvents: (eventIds: string[]) => request<{ events: EventSummary[] }>('POST', '/org/events', { eventIds }),
   joinOrg: (code: string) => request<OrganizerOrgView>('POST', '/org/join', { code }),
 
   // organizer

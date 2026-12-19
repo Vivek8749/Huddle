@@ -2,14 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Star } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { loadConfig } from '../lib/config';
-import { login, register, requestedReturnTo, signIn } from '../lib/auth';
+import { type AuthMode, login, register, requestedMode, requestedReturnTo, signIn } from '../lib/auth';
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/dm-sans/index.css';
 import './sign-in.css';
 
 export function SignInPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<AuthMode>(requestedMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -29,7 +29,7 @@ export function SignInPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    if (!devMode) return await signIn(returnTo);
+    if (!devMode) return await signIn(returnTo, mode);
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address.');
     if (password.length < 8 || password.length > 128) return setError('Password must be 8 to 128 characters.');
     setBusy(true);
@@ -170,7 +170,7 @@ export function SignInPage() {
             disabled={!configReady || busy}
             onClick={() => {
               setBusy(true);
-              void signIn(returnTo);
+              void signIn(returnTo, mode);
             }}
           >
             {!configReady ? (

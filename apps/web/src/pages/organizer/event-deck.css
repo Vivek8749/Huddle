@@ -15,7 +15,8 @@
 .event-deck button:disabled { cursor: not-allowed; }
 .event-deck svg { flex: none; }
 .event-deck :focus-visible { outline: 3px solid var(--poppy); outline-offset: 2px; }
-.deck-main { display: flex; min-width: 0; min-height: 27rem; flex-direction: column; }
+/* leaves room for the sticky header when a step scrolls into view */
+.deck-main { scroll-margin-top: 4.75rem; display: flex; min-width: 0; min-height: 27rem; flex-direction: column; }
 
 /* steps */
 .deck-steps { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }

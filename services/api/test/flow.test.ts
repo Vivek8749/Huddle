@@ -41,6 +41,7 @@ const festival = JSON.parse(
 class FakeAi implements AiClient {
   calls: Array<{ action: AiAction; payload: any }> = [];
   failDesign = false;
+  blankAccessNote = false;
   async call<T>(action: AiAction, payload: any): Promise<T> {
     this.calls.push({ action, payload });
     if (action === 'assist') {
@@ -53,7 +54,7 @@ class FakeAi implements AiClient {
       return {
         headline: 'Acapella Night moves indoors to Hall B',
         guestMessage: 'Acapella Night is now in Student Center Hall B at 7 PM. Use the East entrance.',
-        accessibilityNote: 'Ramp and automatic doors at the East entrance.',
+        accessibilityNote: this.blankAccessNote ? '' : 'Ramp and automatic doors at the East entrance.',
         staffInstructions: payload.audience.staff.map((g: { role: string }) => ({ role: g.role, instruction: `${g.role}: go to Hall B` })),
         critical: true,
       } as T;
@@ -251,6 +252,26 @@ describe('organizer → guest → live change flow', () => {
     expect((await call('GET', `/api/events/${id}`, undefined, null)).status).toBe(401);
   });
 
+  it('fills in the accessibility note when the AI leaves it blank', async () => {
+    const created = await call<AssistResponse>('POST', '/api/events', { text: 'Plan our campus winter festival' });
+    const { id } = created.body.view.event;
+    await call('POST', `/api/events/${id}/publish`, { brief: null, notify: false });
+    const draft = structuredClone(created.body.view.event.draft!);
+    const hall = draft.locations.find((l) => l.id === 'student-center-hall-b')!;
+    hall.accessibility = ['Step-free entrance on the north side.'];
+    hall.entrance = 'East entrance';
+    await call('PUT', `/api/events/${id}/draft`, draft);
+
+    ai.blankAccessNote = true;
+    const preview = await call<PublishPreview>('POST', `/api/events/${id}/publish/preview`);
+    expect(preview.body.brief!.accessibilityNote).toBe(`${hall.name}: Step-free entrance on the north side. Entrance: East entrance.`);
+
+    // Nothing to say when the change has nothing to do with places.
+    await call('POST', `/api/events/${id}/draft/discard`);
+    await call('PUT', `/api/events/${id}/draft`, { ...created.body.view.event.draft!, tagline: 'Now with cocoa' });
+    expect((await call<PublishPreview>('POST', `/api/events/${id}/publish/preview`)).body.brief!.accessibilityNote).toBe('');
+  });
+
   it('refuses to publish an update with no changes', async () => {
     const created = await call<AssistResponse>('POST', '/api/events', { text: 'Plan it' });
     const id = created.body.view.event.id;
@@ -312,6 +333,28 @@ describe('organizations and their public portals', () => {
     expect((await call('PUT', '/api/org', { name: 'Hijacked' }, teammate)).status).toBe(403);
     const renamed = await call<OrganizerOrgView>('PUT', '/api/org', { name: 'Campus Club 2026', tagline: 'Winter at its warmest', palette: 'ember' });
     expect(renamed.body.organization).toMatchObject({ name: 'Campus Club 2026', slug: 'campus-club', palette: 'ember' });
+  });
+
+  it('lets an organizer put events made before the organization on its portal', async () => {
+    const body = { title: 'Early Bird Meetup', startsAt: '2027-01-02T10:00', endsAt: '2027-01-02T11:00', timezone: 'Asia/Calcutta' };
+    const { view } = (await call('POST', '/api/events', body, stranger)).body;
+    expect(view.event.draft.timezone).toBe('Asia/Kolkata');
+    await call('POST', `/api/events/${view.event.id}/publish`, { brief: null, notify: false }, stranger);
+    expect((await call('POST', '/api/org/events', { eventIds: [view.event.id] }, stranger)).status).toBe(409); // no organization yet
+
+    const org = await call<OrganizerOrgView>('POST', '/api/org', { name: 'Test Tech Club', slug: 'test-tech-club' }, stranger);
+    expect((await call('POST', '/api/org/events', { eventIds: [view.event.id] })).status).toBe(404); // someone else's event
+    const moved = await call('POST', '/api/org/events', { eventIds: [view.event.id] }, stranger);
+    expect(moved.body.events).toHaveLength(1);
+    expect(moved.body.events[0].orgSlug).toBe('test-tech-club');
+
+    const portal = await call<PublicOrgView>('GET', '/api/public/orgs/test-tech-club', undefined, null);
+    expect(portal.body.events.map((e) => e.title)).toEqual(['Early Bird Meetup']);
+    // Every link uses the one public address.
+    const guest = await call<PublicEventView>('GET', `/api/public/events/${view.event.slug}`, undefined, null);
+    expect(guest.body.url).toBe('https://huddle.test/test-tech-club/early-bird-meetup');
+    expect((await call<OrganizerEventView>('GET', `/api/events/${view.event.id}`, undefined, stranger)).body.guestUrl).toBe(guest.body.url);
+    expect(org.body.portalUrl).toBe('https://huddle.test/test-tech-club');
   });
 
   it('lists only published events on the portal', async () => {
