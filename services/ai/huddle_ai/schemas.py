@@ -13,6 +13,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
+from .templates import template_ids
+
 Palette = Literal["frost", "ember", "pine", "aurora"]
 
 _ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -236,7 +238,8 @@ class AskResult(Model):
 
 # ── Design: compose an aesthetic event site from the organizer's photos and videos ──
 
-Theme = Literal["classic", "poster", "summit", "night", "editorial"]
+# The allowed values come from fixtures/templates.json, so a new template needs no edit here.
+Theme = Literal[template_ids()]  # type: ignore[valid-type]
 _HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 

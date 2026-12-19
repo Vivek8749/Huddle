@@ -1,0 +1,52 @@
+[
+  {
+    "id": "classic",
+    "kind": "builtin",
+    "name": "Classic",
+    "description": "Calm gradient header and clear cards.",
+    "bestFor": "Any event",
+    "aiHint": "calm gradient header and cards. Safe for any event.",
+    "keywords": [],
+    "priority": 100
+  },
+  {
+    "id": "poster",
+    "kind": "builtin",
+    "name": "Poster",
+    "description": "Bold type, bright colour and tilted photo stickers.",
+    "bestFor": "Festivals, fairs, parties",
+    "aiHint": "bold, playful festival poster with big type and tilted photo stickers. Fairs, festivals, parties, club events.",
+    "keywords": ["festival", "fair", "carnival", "party", "fest"],
+    "priority": 2
+  },
+  {
+    "id": "summit",
+    "kind": "builtin",
+    "name": "Summit",
+    "description": "Clean and professional, sticky register bar, colour-coded venues.",
+    "bestFor": "Conferences, meetups, workshops",
+    "aiHint": "clean and professional with a sticky register bar and colour-coded venues. Conferences, meetups, talks, workshops.",
+    "keywords": ["conference", "summit", "meetup", "talk", "workshop", "hackathon"],
+    "priority": 1
+  },
+  {
+    "id": "night",
+    "kind": "builtin",
+    "name": "Night",
+    "description": "Dark, full-bleed visuals with a neon glow.",
+    "bestFor": "Concerts, DJ nights, shows",
+    "aiHint": "dark, full-bleed visuals with a neon accent. Concerts, DJ nights, shows.",
+    "keywords": ["concert", "dj", "gig", "rave", "band", "night"],
+    "priority": 4
+  },
+  {
+    "id": "editorial",
+    "kind": "builtin",
+    "name": "Editorial",
+    "description": "Elegant serif, white space, magazine gallery.",
+    "bestFor": "Weddings, galas, exhibitions",
+    "aiHint": "elegant serif, lots of white space, magazine-style gallery. Weddings, galas, exhibitions, dinners.",
+    "keywords": ["wedding", "gala", "dinner", "exhibition", "reception"],
+    "priority": 3
+  }
+]

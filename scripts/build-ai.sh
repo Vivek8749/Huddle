@@ -29,6 +29,7 @@ cp "$SRC/lambda_handler.py" "$OUT/"
 cp -r "$SRC/huddle_ai" "$OUT/"
 mkdir -p "$OUT/huddle_ai/data"
 cp fixtures/winter-festival.event.json "$OUT/huddle_ai/data/sample_event.json"
+cp fixtures/templates.json "$OUT/huddle_ai/data/templates.json"
 find "$OUT" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 echo "AI bundle ready: $OUT ($(du -sh "$OUT" | cut -f1))"

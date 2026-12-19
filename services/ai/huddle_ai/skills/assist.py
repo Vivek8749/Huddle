@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ..llm import StructuredLLM
+from ..grounding import enforce_venue_grounding, organizer_text
 from ..prompts import ASSIST_SYSTEM
 from ..schemas import AssistRequest, AssistResult, ChatTurn
 
@@ -34,6 +35,10 @@ def assist(llm: StructuredLLM, request: AssistRequest) -> AssistResult:
         output=AssistResult,
         context={"message": request.message, "event": request.event},
     )
+    # Venues come from the organizer, never from the model: check before anything is saved.
+    # (The offline stub returns a fixed sample event on purpose, so it is exempt.)
+    if getattr(llm, "name", "") != "stub":
+        result = enforce_venue_grounding(result, request.event, organizer_text(request.message, request.history, request.event))
     if request.event is None and result.event is None:
         # A first message must produce a draft; anything else is a model mistake.
         result.follow_ups = result.follow_ups or ["What's the event called, and when and where is it?"]

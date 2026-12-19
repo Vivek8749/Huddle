@@ -29,6 +29,7 @@ from ..schemas import (
     InvitationResult,
     StaffInstruction,
 )
+from ..templates import pick_by_keywords
 from .base import T
 
 _SAMPLE_PATHS = [
@@ -63,7 +64,7 @@ class StubLLM:
         current: EventDetails | None = context.get("event")
         if current is None:
             return AssistResult(
-                reply="[offline] Here's a first draft of your festival page. Check the schedule and venues on the right.",
+                reply="[offline] Demo mode: this is a fixed sample festival, not built from your message (so the venue and date are the sample's). Set AI_PROVIDER=bedrock to draft your real event.",
                 event=sample_event(),
                 change_summary=["Created the event draft with 4 sessions and 3 locations"],
                 follow_ups=["Should registration close at noon on the day?", "Is there a rain-or-cold backup venue?"],
@@ -193,16 +194,7 @@ class StubLLM:
         request: DesignRequest = context["request"]
         event = request.event
         words = f"{event.title} {event.tagline} {event.description} {request.style}".lower()
-        theme = "classic"
-        for pattern, candidate in [
-            (r"conference|summit|meetup|talk|workshop|hackathon", "summit"),
-            (r"festival|fair|carnival|party|fest", "poster"),
-            (r"wedding|gala|dinner|exhibition|reception", "editorial"),
-            (r"concert|dj|gig|rave|band|night", "night"),
-        ]:
-            if re.search(pattern, words):
-                theme = candidate
-                break
+        theme = pick_by_keywords(words)
         accent = {"frost": "#2563eb", "ember": "#ea580c", "pine": "#16a34a", "aurora": "#7c3aed"}[event.invitation.palette]
         landscape = [m for m in request.media if m.width > m.height]
         hero = (landscape or request.media or [None])[0]
