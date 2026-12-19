@@ -13,9 +13,13 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present && npm run test:ai",
     "test:ai": "cd services/ai && .venv/bin/python -m pytest -q",
-    "check:deploy": "bash scripts/check-deploy.sh"
+    "check:deploy": "bash scripts/check-deploy.sh",
+    "build:templates": "node scripts/build-templates.mjs"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "pptxgenjs": "^4.0.1"
   }
 }

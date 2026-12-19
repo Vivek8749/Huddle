@@ -20,7 +20,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS) by team **chmod 777**.
 |---|---|---|
 | Set up | Creates the organization's portal (name, address, brand colours). Teammates join with a code. | Browses the portal: upcoming events, search, "Ask us anything". |
 | Create | Chats with the assistant. It drafts the schedule, venues, entrances and access details. | — |
-| Design | Drops in photos and short videos. The AI looks at them and builds the page: a theme (Classic, Poster, Summit, Night or Editorial), accent colour, cover and a Hinge-style gallery of photos and prompt cards. Everything can be tweaked, and a **Details** form edits the content without chatting. | — |
+| Design | Drops in photos and short videos. The AI looks at them and builds the page: a theme (Classic, Poster, Summit, Night or Editorial), accent colour, cover and a Hinge-style gallery of photos and prompt cards. Everything can be tweaked, and a **Details** form edits the content without chatting. Headers designed in Canva or Figma can be [imported](docs/CUSTOM-DESIGN.md). | — |
 | Publish | Reviews the page and publishes it as version 1. | Opens the link and sees the live page. |
 | Invite | Generates an e-invitation (image with a QR code) and emails it. | Registers and notes access needs (step-free, quiet space…). |
 | Change | Describes a change in the same chat. Huddle computes the exact diff. The AI drafts the notice and per-role crew instructions, and the organizer edits and approves them. | The same link now shows the new venue, highlighted, with an update banner and a spoken announcement. |
@@ -51,10 +51,11 @@ apps/web/            React + Vite + Tailwind front end (organizer studio and gue
 packages/contracts/  Shared TypeScript types, zod schemas, the event diff, and date formatting
 services/api/        Node.js API and notifier Lambdas (routes → services → data/integrations)
 services/ai/         Python AI service: prompts, skills and model providers (Bedrock Converse, Anthropic, stub)
+integrations/        Figma plugin for custom page designs
 infra/               AWS SAM template and deploy config
 scripts/             dev, build and deploy helpers
 fixtures/            Sample winter-festival event, shared by the Python and Node tests
-docs/                Architecture, demo script and hackathon write-up
+docs/                Architecture, custom designs, demo script and hackathon write-up
 ```
 
 ## Run it locally (no AWS account needed)

@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { computeChanges, EventDetailsSchema, formatRange, touchedIds, type EventDetails } from '../src/index.js';
+import {
+  computeChanges,
+  CustomDesignSchema,
+  DESIGN_LAYOUT,
+  DESIGN_SLOTS,
+  EventDetailsSchema,
+  formatRange,
+  REQUIRED_SLOTS,
+  touchedIds,
+  type EventDetails,
+} from '../src/index.js';
 
 const fixture = JSON.parse(
   readFileSync(new URL('../../../fixtures/winter-festival.event.json', import.meta.url), 'utf8'),
@@ -60,5 +70,36 @@ describe('computeChanges', () => {
 describe('format', () => {
   it('formats a same-day range', () => {
     expect(formatRange('2026-12-23T16:00', '2026-12-23T22:00')).toBe('Wed, 23 Dec 2026 · 4:00 PM – 10:00 PM');
+  });
+});
+
+describe('custom design layout', () => {
+  const slot = { x: 0.1, y: 0.1, w: 0.5, h: 0.2, size: 0.05, color: '#ffffff', align: 'left', font: 'sans', weight: 700, caps: false };
+  const design = {
+    on: true,
+    source: 'canva',
+    artMediaId: 'art',
+    slots: Object.fromEntries(REQUIRED_SLOTS.map((name) => [name, slot])),
+    colors: { page: '#ffffff', card: '#ffffff', text: '#000000', accent: '#fa461f' },
+  };
+
+  it('keeps every slot of the starter inside the header', () => {
+    for (const name of DESIGN_SLOTS) {
+      const s = DESIGN_LAYOUT.slots[name];
+      expect(s.x + s.w, name).toBeLessThanOrEqual(DESIGN_LAYOUT.width);
+      expect(s.y + s.h, name).toBeLessThanOrEqual(DESIGN_LAYOUT.headerHeight);
+    }
+  });
+
+  it('needs the details guests rely on, but not the host or tagline', () => {
+    expect(CustomDesignSchema.safeParse(design).success).toBe(true);
+    for (const name of REQUIRED_SLOTS) {
+      const { [name]: _, ...slots } = design.slots;
+      expect(CustomDesignSchema.safeParse({ ...design, slots }).success, name).toBe(false);
+    }
+  });
+
+  it('rejects colours that could carry other CSS', () => {
+    expect(CustomDesignSchema.safeParse({ ...design, colors: { ...design.colors, page: 'red;x:url(//a)' } }).success).toBe(false);
   });
 });

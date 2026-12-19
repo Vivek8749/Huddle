@@ -5,6 +5,7 @@
  * guests rely on, so they don't need a reviewed update.
  */
 import { z } from 'zod';
+import { CustomDesignSchema } from './custom-design.js';
 
 export const THEMES = ['classic', 'poster', 'summit', 'night', 'editorial'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -35,6 +36,8 @@ export const SiteDesignSchema = z.object({
   heroMediaId: z.string().max(64).nullable(),
   blocks: z.array(SiteBlockSchema).max(40),
   hidden: z.array(z.enum(SITE_SECTIONS)).max(SITE_SECTIONS.length).default([]),
+  /** A header imported from Canva or Figma. It replaces the theme's header while it is on. */
+  custom: CustomDesignSchema.optional(),
 });
 export type SiteDesign = z.infer<typeof SiteDesignSchema>;
 export type SiteDesignBody = z.input<typeof SiteDesignSchema>;

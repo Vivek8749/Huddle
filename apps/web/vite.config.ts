@@ -4,6 +4,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Loaded only when a design is imported. Prepared up front, or the dev server reloads the page at that moment.
+  optimizeDeps: { include: ['pdfjs-dist'] },
   server: {
     port: 5173,
     // Same-origin /api in development, like CloudFront routes /api/* to API Gateway in AWS.

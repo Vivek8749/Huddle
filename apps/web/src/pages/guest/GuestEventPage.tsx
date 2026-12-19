@@ -89,7 +89,7 @@ export function GuestEventPage() {
         subtitle={view.details.title}
         starters={['Where do I enter?', 'Is there step-free access?', 'What time does it start?']}
         ask={(q, history) => api.askEvent(view.slug, q, history)}
-        accent={view.site.theme === 'classic' ? PALETTE_COLORS[view.details.invitation.palette].accent : view.site.accent}
+        accent={view.site.custom?.on ? view.site.custom.colors.accent : view.site.theme === 'classic' ? PALETTE_COLORS[view.details.invitation.palette].accent : view.site.accent}
       />
     </>
   );

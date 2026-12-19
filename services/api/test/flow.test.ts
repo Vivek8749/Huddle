@@ -491,6 +491,39 @@ describe('page design: photos, videos and themes', () => {
     expect(storage.objects.size).toBe(0);
   });
 
+  it('shows a design imported from Canva or Figma, and keeps it when the AI tries another look', async () => {
+    const created = await call<AssistResponse>('POST', '/api/events', { text: 'Plan our campus winter festival' });
+    const { id, slug } = created.body.view.event;
+    const artMediaId = (await upload(id, 'image')).body.media[0]!.id;
+    const photoId = (await upload(id, 'image')).body.media.find((m) => m.id !== artMediaId)!.id;
+    const slot = { x: 0.1, y: 0.1, w: 0.5, h: 0.2, size: 0.05, color: '#ffffff', align: 'left', font: 'sans', weight: 700, caps: false };
+    const custom = {
+      on: true, source: 'canva', artMediaId,
+      slots: { title: slot, date: slot, venue: slot, register: slot },
+      colors: { page: '#f3efe2', card: '#fffdf6', text: '#123b2d', accent: '#e8b04b' },
+    };
+    const look = { theme: 'classic', accent: '#f59e0b', heroMediaId: null, blocks: [] };
+
+    const saved = await call<OrganizerEventView>('PUT', `/api/events/${id}/site`, { ...look, custom });
+    expect(saved.body.site.custom).toEqual(custom);
+    await call('POST', `/api/events/${id}/publish`, { brief: null, notify: false });
+    const guest = await call<PublicEventView>('GET', `/api/public/events/${slug}`, undefined, null);
+    expect(guest.body.site.custom).toEqual(custom);
+
+    const { date: _, ...incomplete } = custom.slots;
+    expect((await call('PUT', `/api/events/${id}/site`, { ...look, custom: { ...custom, slots: incomplete } })).status).toBe(400);
+
+    // The AI designer gets the photos, not the imported artwork.
+    const designed = await call<DesignResponse>('POST', `/api/events/${id}/site/design`, {});
+    expect(ai.calls.at(-1)!.payload.media.map((m: { id: string }) => m.id)).toEqual([photoId]);
+    expect(designed.body.view.site.custom).toEqual({ ...custom, on: false });
+
+    const removed = await call<OrganizerEventView>('DELETE', `/api/events/${id}/media/${artMediaId}`);
+    expect(removed.body.site.custom).toBeUndefined();
+    const stale = await call<OrganizerEventView>('PUT', `/api/events/${id}/site`, { ...look, custom });
+    expect(stale.body.site.custom).toBeUndefined();
+  });
+
   it('enforces size and count limits', async () => {
     const created = await call<AssistResponse>('POST', '/api/events', { text: 'Plan it' });
     const id = created.body.view.event.id;

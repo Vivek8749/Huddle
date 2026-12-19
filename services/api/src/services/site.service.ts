@@ -38,7 +38,9 @@ export class SiteService {
     const details = record.draft ?? record.published;
     if (!details) throw new ApiError(400, 'bad_request', 'Describe the event first.');
     const previous = record.updatedAt;
-    const media = await this.d.repo.listMedia(record.id);
+    // An imported header is artwork for the custom design, not a photo for the gallery.
+    const uploads = await this.d.repo.listMedia(record.id);
+    const media = uploads.filter((m) => m.id !== record.site?.custom?.artMediaId);
     const thumbs = await Promise.all(media.map((m) => this.d.storage.read(m.thumbKey)));
     const payload = {
       event: details,
@@ -65,9 +67,11 @@ export class SiteService {
           heroMediaId: result.heroMediaId,
           blocks: result.blocks,
           hidden: record.site?.hidden ?? [],
+          // Keep an imported design, but show what the AI just made.
+          custom: record.site?.custom && { ...record.site.custom, on: false },
         }),
       },
-      media,
+      uploads,
     );
     await this.events.save(record, quotaUpdatedAt);
 

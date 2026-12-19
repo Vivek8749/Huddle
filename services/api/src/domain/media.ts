@@ -24,8 +24,10 @@ export function toPublicMedia(item: MediaItem): PublicMedia {
 export function siteFor(record: EventRecord, media: Array<{ id: string }>): SiteDesign {
   const site = record.site ?? DEFAULT_SITE;
   const ids = new Set(media.map((m) => m.id));
+  const { custom, ...rest } = site;
   return {
-    ...site,
+    ...rest,
+    ...(custom && ids.has(custom.artMediaId) ? { custom } : {}),
     heroMediaId: site.heroMediaId && ids.has(site.heroMediaId) ? site.heroMediaId : null,
     blocks: site.blocks.filter((b) => b.type !== 'media' || ids.has(b.mediaId)),
   };

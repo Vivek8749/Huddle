@@ -1,7 +1,8 @@
 /** The tear-off strip at the foot of the e-invitation: when, where, and a QR code for the live page. */
 import { type EventDetails, formatTime, PALETTE_COLORS } from '@huddle/contracts';
 import { useId } from 'react';
-import { CARD, HEADLINE_FONT, TEXT_FONT, textWidth, wrapText } from './layout';
+import { textWidth, wrapText } from '../../lib/text-fit';
+import { CARD, HEADLINE_FONT, TEXT_FONT } from './layout';
 
 const BOX = { x: 56, y: 956, width: CARD.width - 112, height: 338 };
 const TEAR = 716;

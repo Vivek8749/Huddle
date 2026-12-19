@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" fill="none">
+<g id="Huddle page layout">
+<rect id="Header background" x="0" y="0" width="1600" height="900" fill="#32142f"/>
+<ellipse id="Sun" cx="1370" cy="400" rx="310" ry="310" fill="#fa461f"/>
+<ellipse id="Moon" cx="1125" cy="645" rx="165" ry="165" fill="#ffa7c6"/>
+<ellipse id="Star" cx="1425" cy="705" rx="95" ry="95" fill="#f6db78"/>
+<rect id="Page background" x="0" y="900" width="400" height="200" fill="#fff2d9"/>
+<text id="{page}" x="200" y="994" font-family="DM Sans" font-size="32" font-weight="700" fill="#32142f" text-anchor="middle">{page}</text>
+<text id="Page background" x="200" y="1032" font-family="DM Sans" font-size="20" font-weight="400" fill="#32142f" text-anchor="middle">Page background</text>
+<rect id="Cards" x="400" y="900" width="400" height="200" fill="#ffffff"/>
+<text id="{card}" x="600" y="994" font-family="DM Sans" font-size="32" font-weight="700" fill="#32142f" text-anchor="middle">{card}</text>
+<text id="Cards" x="600" y="1032" font-family="DM Sans" font-size="20" font-weight="400" fill="#32142f" text-anchor="middle">Cards</text>
+<rect id="Text" x="800" y="900" width="400" height="200" fill="#32142f"/>
+<text id="{text}" x="1000" y="994" font-family="DM Sans" font-size="32" font-weight="700" fill="#ffffff" text-anchor="middle">{text}</text>
+<text id="Text" x="1000" y="1032" font-family="DM Sans" font-size="20" font-weight="400" fill="#ffffff" text-anchor="middle">Text</text>
+<rect id="Buttons and links" x="1200" y="900" width="400" height="200" fill="#fa461f"/>
+<text id="{accent}" x="1400" y="994" font-family="DM Sans" font-size="32" font-weight="700" fill="#ffffff" text-anchor="middle">{accent}</text>
+<text id="Buttons and links" x="1400" y="1032" font-family="DM Sans" font-size="20" font-weight="400" fill="#ffffff" text-anchor="middle">Buttons and links</text>
+<text id="{host}" x="100" y="124" font-family="DM Sans" font-size="32" font-weight="700" fill="#f6db78">{host}</text>
+<text id="{title}" x="100" y="310" font-family="Anton" font-size="160" font-weight="400" fill="#fff2d9">{title}</text>
+<text id="{tagline}" x="100" y="576" font-family="DM Sans" font-size="36" font-weight="500" fill="#fff2d9">{tagline}</text>
+<text id="{date}" x="100" y="696" font-family="DM Sans" font-size="34" font-weight="700" fill="#ffa7c6">{date}</text>
+<text id="{venue}" x="100" y="748" font-family="DM Sans" font-size="34" font-weight="700" fill="#ffa7c6">{venue}</text>
+<text id="{register}" x="100" y="824" font-family="DM Sans" font-size="32" font-weight="700" fill="#fa461f">{register}</text>
+</g>
+</svg>

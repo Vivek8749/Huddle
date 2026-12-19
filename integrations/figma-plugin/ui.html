@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; padding: 16px; font: 12px/1.45 Inter, sans-serif; color: var(--figma-color-text, #222); }
+  h1 { margin: 0 0 4px; font-size: 14px; }
+  p { margin: 0 0 12px; color: var(--figma-color-text-secondary, #666); }
+  button { width: 100%; margin-bottom: 8px; padding: 9px; border: 0; border-radius: 99px; background: #fa461f; color: #fff; font-weight: 700; cursor: pointer; }
+  button.quiet { background: #f6db78; color: #32142f; }
+  button:disabled { opacity: .45; cursor: default; }
+  ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+  li { padding: 3px 8px; border-radius: 99px; background: #d9f2e1; color: #14532d; }
+  li.optional { background: #eee; color: #555; }
+  li.missing { background: #ffd9cf; color: #a32a12; }
+</style>
+<h1>Design your Huddle page</h1>
+<p>Change anything you like, but keep the words in curly brackets. Huddle swaps them for your live event details.</p>
+<button class="quiet" id="create">Add the layout</button>
+<button id="export" disabled>Save file for Huddle</button>
+<p id="note" role="status"></p>
+<ul id="items"></ul>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const send = (type) => parent.postMessage({ pluginMessage: { type } }, '*');
+  $('create').onclick = () => send('create');
+  $('export').onclick = () => send('export');
+  onmessage = ({ data }) => {
+    const message = data.pluginMessage;
+    if (!message) return;
+    if (message.type === 'file') {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([message.svg], { type: 'image/svg+xml' }));
+      link.download = message.name;
+      link.click();
+      return;
+    }
+    const s = message.status;
+    $('export').disabled = !s.ready;
+    $('items').replaceChildren(
+      ...(s.items || []).map((i) => {
+        const li = document.createElement('li');
+        li.textContent = `{${i.name}}${i.found ? ' ✓' : i.required ? ' missing' : ' optional'}`;
+        li.className = i.found ? '' : i.required ? 'missing' : 'optional';
+        return li;
+      }),
+    );
+    $('note').textContent = s.problem || (s.shape ? (s.ready ? 'Ready. Save the file, then drop it into Huddle.' : 'Put the missing words back to continue.') : 'Keep the frame at 1600 × 1100, or the same shape.');
+  };
+  send('check');
+</script>

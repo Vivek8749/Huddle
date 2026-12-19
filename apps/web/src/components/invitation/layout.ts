@@ -1,5 +1,5 @@
 /** Works out the type sizes and line breaks of the e-invitation, so any headline and message fill the card. */
-import { useEffect, useState } from 'react';
+import { measureAt100, textWidth, useFonts, wrapText } from '../../lib/text-fit';
 
 export const CARD = { width: 1080, height: 1350 };
 export const HEADLINE_FONT = "Anton, Impact, 'Arial Narrow', sans-serif";
@@ -29,51 +29,9 @@ export interface TextBlock {
   baseline: number;
 }
 
-let context: CanvasRenderingContext2D | null = null;
-
-function measureAt100(font: string, weight: number) {
-  context ??= document.createElement('canvas').getContext('2d')!;
-  context.font = `${weight} 100px ${font}`;
-  return context;
-}
-
-/** Width of `text` at font size 1. */
-export function textWidth(text: string, font: string, weight: number): number {
-  return measureAt100(font, weight).measureText(text).width / 100;
-}
-
 function baselineOf(font: string, weight: number, lineHeight: number): number {
   const m = measureAt100(font, weight).measureText('H');
   return lineHeight / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200;
-}
-
-/** Breaks text into lines no wider than `max`, splitting a word only when it is too long for a whole line. */
-export function wrapText(text: string, max: number, width: (text: string) => number): string[] {
-  const lines: string[] = [];
-  for (const paragraph of text.split('\n')) {
-    let line = '';
-    if (!paragraph.trim()) {
-      lines.push('');
-      continue;
-    }
-    for (let word of paragraph.split(/\s+/).filter(Boolean)) {
-      const joined = line ? `${line} ${word}` : word;
-      if (width(joined) <= max) {
-        line = joined;
-        continue;
-      }
-      if (line) lines.push(line);
-      while (width(word) > max && word.length > 1) {
-        let cut = word.length - 1;
-        while (cut > 1 && width(word.slice(0, cut)) > max) cut--;
-        lines.push(word.slice(0, cut));
-        word = word.slice(cut);
-      }
-      line = word;
-    }
-    if (line) lines.push(line);
-  }
-  return lines;
 }
 
 function fitHeadline(text: string, height: number): { lines: string[]; size: number } {
@@ -122,18 +80,5 @@ export function layoutCard(headline: string, message: string): { headline: TextB
   return { headline: { ...top, y: TOP }, message: { ...bottom, y: BOTTOM - bottom.height } };
 }
 
-/** Text can only be measured once the card's fonts have loaded. Re-renders when they have. */
-export function useCardFonts(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void Promise.allSettled([
-      document.fonts.load('400 100px Anton', 'H'),
-      document.fonts.load("500 100px 'DM Sans Variable'", 'H'),
-    ]).then(() => alive && setReady(true));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return ready;
-}
+const CARD_FONTS = ['400 100px Anton', "500 100px 'DM Sans Variable'"];
+export const useCardFonts = () => useFonts(CARD_FONTS);

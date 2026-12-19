@@ -88,8 +88,10 @@ export class MediaService {
     await this.d.storage.remove([item.key, item.thumbKey]);
     if (record.site) {
       const previous = record.updatedAt;
+      const { custom, ...site } = record.site;
       record.site = {
-        ...record.site,
+        ...site,
+        ...(custom && custom.artMediaId !== mediaId ? { custom } : {}),
         heroMediaId: record.site.heroMediaId === mediaId ? null : record.site.heroMediaId,
         blocks: record.site.blocks.filter((b) => b.type !== 'media' || b.mediaId !== mediaId),
       };

@@ -1,0 +1,152 @@
+/* Importing a page header from Canva or Figma. */
+.design-import {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgb(50 20 47 / .7);
+  color: #32142f;
+  font-family: 'DM Sans Variable', 'DM Sans', sans-serif;
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.design-import__panel {
+  display: flex;
+  width: min(100%, 620px);
+  max-height: calc(100dvh - 32px);
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  border-radius: 24px;
+  background: #fffaf2;
+  outline: 0;
+  scrollbar-width: thin;
+}
+.design-import button:focus-visible,
+.design-import a:focus-visible { outline: 2px solid #fa461f; outline-offset: 2px; }
+.design-import__panel > header { display: flex; align-items: center; gap: 6px; }
+.design-import__panel > header h2 { flex: 1; font: 400 1.5rem/1.15 Anton, Impact, sans-serif; }
+.design-import__panel > header button { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; }
+.design-import__panel > header button:first-child { margin-left: -8px; }
+.design-import__panel > header button:hover { background: rgb(50 20 47 / .08); }
+.design-import svg { width: 17px; height: 17px; flex: none; }
+
+.design-import__tools { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.design-import__tools button {
+  display: flex;
+  min-height: 128px;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px;
+  border-radius: 18px;
+  text-align: left;
+  transition: transform .16s ease;
+}
+.design-import__tools button:hover { transform: translateY(-3px) rotate(-.6deg); }
+.design-import__tools .is-canva { background: #ffa7c6; }
+.design-import__tools .is-figma { background: #f6db78; }
+.design-import__tools strong { font: 400 1.9rem/1.1 Anton, Impact, sans-serif; }
+
+.design-import__steps { display: grid; gap: 14px; counter-reset: step; }
+.design-import__steps > li { position: relative; min-height: 30px; padding-left: 42px; counter-increment: step; }
+.design-import__steps > li::before {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #32142f;
+  color: #fff2d9;
+  content: counter(step);
+  font-size: .8rem;
+  font-weight: 800;
+}
+.design-import__steps h3 { margin-bottom: 3px; font-size: .95rem; font-weight: 800; }
+.design-import__steps p { color: #5f4a5b; }
+.design-import__steps code { padding: 0 .3em; border-radius: 5px; background: #f6db7899; color: #32142f; font-size: .85em; }
+.design-import__steps .design-import__main { margin-block: 6px; }
+.design-import__steps a { display: flex; align-items: center; gap: 5px; font-size: .8rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+.design-import__main,
+.design-import__quiet {
+  display: inline-flex;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+.design-import__main { background: #fa461f; color: #fff; }
+.design-import__main:hover:enabled { background: #32142f; }
+.design-import__main:disabled { background: rgb(50 20 47 / .12); color: #755e70; }
+.design-import__quiet:hover { background: rgb(50 20 47 / .08); }
+
+.design-import__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px;
+  border: 2px dashed rgb(50 20 47 / .28);
+  border-radius: 18px;
+  text-align: center;
+  transition: background .15s ease, border-color .15s ease;
+}
+.design-import__drop svg { width: 24px; height: 24px; margin-bottom: 6px; color: #fa461f; }
+.design-import__drop span { color: #755e70; font-size: .8rem; }
+.design-import__drop:hover,
+.design-import__drop.is-dragging { border-color: #fa461f; background: #fff2d9; }
+.design-import__error,
+.design-import__note { display: flex; gap: 8px; }
+.design-import__error { padding: 10px 14px; border-radius: 14px; background: #ffe3da; color: #8f2410; }
+.design-import__note { color: #5f4a5b; font-size: .8rem; }
+.design-import__note svg { color: #fa461f; }
+
+.design-import__result { display: grid; gap: 10px; }
+.design-import__preview { overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px rgb(50 20 47 / .12); }
+.design-import__preview img { display: block; width: 100%; }
+.design-import__verdict { font-weight: 800; }
+.design-import__found,
+.design-import__colours { display: flex; flex-wrap: wrap; gap: 6px; }
+.design-import__found li {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(50 20 47 / .07);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.design-import__found svg { width: 13px; height: 13px; }
+.design-import__found .is-found { background: #d9f2e1; color: #14532d; }
+.design-import__found .is-missing { background: #ffd9cf; color: #8f2410; }
+.design-import__colours { gap: 14px; font-size: .78rem; }
+.design-import__colours li { display: flex; align-items: center; gap: 6px; }
+.design-import__colours i { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(50 20 47 / .25); }
+.design-import__panel > footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* The Custom tile in the theme picker. */
+.design-custom { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.design-custom__art { display: flex; width: 92px; height: 52px; flex: none; overflow: hidden; border-radius: 8px; background: linear-gradient(120deg, #ffa7c6 50%, #f6db78 50%); }
+.design-custom__art img { width: 100%; height: 100%; object-fit: cover; }
+.design-custom > .design-custom__text { display: block; margin: 0; font-size: 11px; font-weight: 500; }
+.design-custom__text strong { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.design-custom-actions { display: flex; grid-column: 1 / -1; gap: 14px; font-size: 12px; font-weight: 700; }
+.design-custom-actions button { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 520px) {
+  .design-import__panel { padding: 12px 14px 14px; }
+  .design-import__tools button { min-height: 104px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-import__tools button:hover { transform: none; }
+}

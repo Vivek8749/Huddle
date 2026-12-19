@@ -16,7 +16,8 @@ import { CalendarDays, MapPin, Ticket } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { EventBody, HeroFacts, type Highlight, type Skin, Sparkles } from '../EventView';
 import { cx } from '../ui';
-import { inkOn, THEME_STYLES } from './themes';
+import { CustomHeader } from './CustomHeader';
+import { CUSTOM_STYLE, inkOn, THEME_STYLES } from './themes';
 
 export interface SitePageProps {
   details: EventDetails;
@@ -39,18 +40,31 @@ export interface SitePageProps {
 
 export function SitePage(props: SitePageProps) {
   const { details, site, media, highlight, aside, top, banner, bottom, bodyKey } = props;
-  const style = THEME_STYLES[site.theme];
   const byId = new Map(media.map((m) => [m.id, m]));
+  const art = site.custom?.on ? byId.get(site.custom.artMediaId) : undefined;
+  const custom = art && site.custom;
+  // The gallery keeps the calm Classic frames under an imported header.
+  const theme = custom ? 'classic' : site.theme;
+  const style = custom ? CUSTOM_STYLE : THEME_STYLES[theme];
+  const accent = custom ? custom.colors.accent : site.accent;
   const hero = (site.heroMediaId && byId.get(site.heroMediaId)) || null;
   const blocks = site.blocks.filter((b) => b.type === 'prompt' || byId.has(b.mediaId));
-  const vars = { '--accent': site.accent, '--accent-ink': inkOn(site.accent) } as CSSProperties;
-  const Hero = HEROES[site.theme];
+  const vars = {
+    '--accent': accent,
+    '--accent-ink': inkOn(accent),
+    ...(custom && { '--page': custom.colors.page, '--card': custom.colors.card, '--ink': custom.colors.text }),
+  } as CSSProperties;
+  const Hero = HEROES[theme];
 
   return (
-    <div className={cx('min-h-[calc(var(--site-vh,1vh)*100)] overflow-x-clip', style.page)} style={vars} data-theme={site.theme}>
+    <div className={cx('min-h-[calc(var(--site-vh,1vh)*100)] overflow-x-clip', style.page)} style={vars} data-theme={custom ? 'custom' : theme}>
       {top}
-      {site.theme === 'summit' && <StickyBar details={details} registerHref={props.registerHref} />}
-      <Hero {...props} hero={hero} extra={blocks.flatMap((b) => (b.type === 'media' ? [byId.get(b.mediaId)!] : []))} />
+      {theme === 'summit' && <StickyBar details={details} registerHref={props.registerHref} />}
+      {custom ? (
+        <CustomHeader design={custom} artUrl={art.url} details={details} registerHref={props.registerHref} />
+      ) : (
+        <Hero {...props} hero={hero} extra={blocks.flatMap((b) => (b.type === 'media' ? [byId.get(b.mediaId)!] : []))} />
+      )}
       {banner}
       <EventBody
         key={bodyKey}
@@ -59,7 +73,7 @@ export function SitePage(props: SitePageProps) {
         aside={aside}
         skin={style.skin}
         hidden={site.hidden}
-        lead={!site.hidden.includes('gallery') && blocks.length > 0 ? <Gallery theme={site.theme} blocks={blocks} media={byId} skin={style.skin} /> : null}
+        lead={!site.hidden.includes('gallery') && blocks.length > 0 ? <Gallery theme={theme} blocks={blocks} media={byId} skin={style.skin} /> : null}
       />
       {bottom}
     </div>

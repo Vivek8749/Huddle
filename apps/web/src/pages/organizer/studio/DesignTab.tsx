@@ -32,6 +32,7 @@ import { ACCENT_PRESETS } from '../../../components/site/themes';
 import { Button, cx, useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { ACCEPT, uploadMedia } from '../../../lib/media';
+import { CustomDesignDialog } from './custom-design/CustomDesignDialog';
 import './design-editor.css';
 import { PreviewFrame, PreviewModes, usePreviewMode } from './PreviewFrame';
 import { StudioSitePreview } from './StudioSitePreview';
@@ -79,14 +80,32 @@ export function DesignTab({
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const dirty = JSON.stringify(site) !== JSON.stringify(saved);
-  const media = view.media;
+  const [importing, setImporting] = useState(false);
+  const custom = site.custom;
+  // Imported artwork belongs to the design, so it isn't offered as a photo.
+  const imported = useRef(new Set(view.site.custom ? [view.site.custom.artMediaId] : []));
+  const artIds = new Set([...imported.current, custom?.artMediaId, saved.custom?.artMediaId]);
+  const media = view.media.filter((m) => !artIds.has(m.id));
   const used = new Set(site.blocks.flatMap((b) => (b.type === 'media' ? [b.mediaId] : [])));
-  const room = MEDIA_LIMITS.perEvent - media.length;
+  const room = MEDIA_LIMITS.perEvent - view.media.length;
   const [previewMode, setPreviewMode] = usePreviewMode();
 
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const patch = (p: Partial<SiteDesign>) => setSite((s) => ({ ...s, ...p }));
+
+  /** Deletes imported artwork that none of these designs use, so it doesn't turn up as a photo. */
+  async function dropUnusedArt(...inUse: Array<Pick<SiteDesign, 'custom'>>) {
+    const kept = new Set(inUse.map((s) => s.custom?.artMediaId));
+    for (const id of [...imported.current].filter((art) => !kept.has(art))) {
+      try {
+        onChange(await api.deleteMedia(eventId, id));
+      } catch {
+        // It stays under Photos & video, where the organizer can remove it.
+      }
+      imported.current.delete(id);
+    }
+  }
 
   async function addFiles(files: FileList | File[]) {
     const list = Array.from(files).slice(0, Math.max(0, room));
@@ -167,6 +186,7 @@ export function DesignTab({
       setSaved(res.view.site);
       setSite(res.view.site);
       onChange(res.view);
+      void dropUnusedArt(res.view.site);
       toast('Your page has a new look', 'success');
     } catch (err) {
       toast((err as Error).message, 'error');
@@ -182,6 +202,7 @@ export function DesignTab({
       setSaved(next.site);
       setSite(next.site);
       onChange(next);
+      void dropUnusedArt(next.site);
       toast(view.event.status === 'published' ? 'Design saved. Guests see it now.' : 'Design saved', 'success');
     } catch (err) {
       toast((err as Error).message, 'error');
@@ -289,7 +310,7 @@ export function DesignTab({
           )}
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          {media.length} of {MEDIA_LIMITS.perEvent} used · Photos and videos are resized for the web.
+          {view.media.length} of {MEDIA_LIMITS.perEvent} used · Photos and videos are resized for the web.
         </p>
         <input
           ref={fileInput}
@@ -311,19 +332,48 @@ export function DesignTab({
         {THEMES.map((t) => (
           <button
             key={t}
-            onClick={() => patch({ theme: t })}
-            aria-pressed={site.theme === t}
-            className={cx('design-theme', site.theme === t && 'is-selected')}
+            onClick={() => patch({ theme: t, ...(custom && { custom: { ...custom, on: false } }) })}
+            aria-pressed={!custom?.on && site.theme === t}
+            className={cx('design-theme', !custom?.on && site.theme === t && 'is-selected')}
           >
             <ThemeThumb theme={t} accent={site.accent} />
             <span>
               {THEME_INFO[t].name}
-              {site.theme === t && <Check className="size-3.5" aria-hidden />}
+              {!custom?.on && site.theme === t && <Check className="size-3.5" aria-hidden />}
             </span>
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => (custom ? patch({ custom: { ...custom, on: true } }) : setImporting(true))}
+          aria-pressed={!!custom?.on}
+          className={cx('design-theme design-custom', custom?.on && 'is-selected')}
+        >
+          <span className="design-custom__art">
+            {custom && <img src={view.media.find((m) => m.id === custom.artMediaId)?.thumbUrl} alt="" />}
+          </span>
+          <span className="design-custom__text">
+            <strong>
+              Custom design {custom?.on && <Check className="size-3.5" aria-hidden />}
+            </strong>
+            {custom ? `From ${custom.source === 'canva' ? 'Canva' : 'Figma'}` : 'Make your own in Canva or Figma'}
+          </span>
+        </button>
+        {custom && (
+          <div className="design-custom-actions">
+            <button type="button" onClick={() => setImporting(true)}>
+              Import a new version
+            </button>
+            <button type="button" onClick={() => patch({ custom: undefined })}>
+              Remove
+            </button>
+          </div>
+        )}
       </div>
-      <p className="mt-2 text-xs text-slate-500">{THEME_INFO[site.theme].description}</p>
+      <p className="mt-2 text-xs text-slate-500">
+        {custom?.on ? 'Your own header and colours. Event details on it stay live.' : THEME_INFO[site.theme].description}
+      </p>
+      <div hidden={custom?.on}>
       <p className="label mt-4">Accent colour</p>
       <div className="flex flex-wrap items-center gap-2">
         {ACCENT_PRESETS.map((c) => (
@@ -345,6 +395,7 @@ export function DesignTab({
           />{' '}
           Custom
         </label>
+      </div>
       </div>
     </>
   );
@@ -503,7 +554,7 @@ export function DesignTab({
           </div>
           {dirty && <span className="design-dirty">Unsaved</span>}
         </div>
-        {section('theme', 'Theme', <span className="design-dot" />, themePanel, THEME_INFO[site.theme].name)}
+        {section('theme', 'Theme', <span className="design-dot" />, themePanel, custom?.on ? 'Custom design' : THEME_INFO[site.theme].name)}
         {section('media', 'Photos & video', <ImagePlus className="size-4" />, mediaPanel, `${media.length} added`)}
         {section('gallery', 'Gallery & sections', <MessageSquareQuote className="size-4" />, galleryPanel)}
         {section('ai', 'AI design', <Sparkles className="size-4" />, aiPanel, 'Generate a starting point')}
@@ -515,17 +566,39 @@ export function DesignTab({
         </div>
         <div className="preview-canvas">
           <PreviewFrame mode={previewMode} title={`${details.title || 'Event'} preview`}>
-            <StudioSitePreview view={view} details={details} site={site} media={media} />
+            <StudioSitePreview view={view} details={details} site={site} media={view.media} />
           </PreviewFrame>
         </div>
       </section>
+      {importing && (
+        <CustomDesignDialog
+          eventId={eventId}
+          details={details}
+          initialSource={custom?.source}
+          onClose={() => setImporting(false)}
+          onImported={(design, next) => {
+            onChange(next);
+            patch({ custom: design });
+            imported.current.add(design.artMediaId);
+            void dropUnusedArt(saved, { custom: design });
+            setImporting(false);
+            toast('Design added. Save it when you’re happy.', 'success');
+          }}
+        />
+      )}
       {dirty && (
         <div className="design-savebar">
           <span>
             <strong>Unsaved changes</strong>
             <small>Your preview updates instantly.</small>
           </span>
-          <button className="design-undo" onClick={() => setSite(saved)}>
+          <button
+            className="design-undo"
+            onClick={() => {
+              setSite(saved);
+              void dropUnusedArt(saved);
+            }}
+          >
             <RotateCcw className="size-4" />
             Undo
           </button>

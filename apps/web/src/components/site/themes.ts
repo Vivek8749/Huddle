@@ -71,6 +71,21 @@ export const THEME_STYLES: Record<Theme, ThemeStyle> = {
   },
 };
 
+/** The body under a header from Canva or Figma. Its colours come from the design's swatches. */
+export const CUSTOM_STYLE: Pick<ThemeStyle, 'page' | 'skin'> = {
+  page: 'bg-[var(--page)] text-[var(--ink)] font-[DM_Sans_Variable]',
+  skin: {
+    card: 'rounded-2xl border border-[color-mix(in_srgb,var(--ink)_14%,var(--card))] bg-[var(--card)]',
+    title: 'text-[var(--ink)]',
+    text: 'text-[color-mix(in_srgb,var(--ink)_88%,var(--card))]',
+    muted: 'text-[color-mix(in_srgb,var(--ink)_76%,var(--card))]',
+    heading: 'text-2xl font-extrabold tracking-tight text-[var(--ink)]',
+    note: 'rounded-xl bg-[var(--card)] ring-1 ring-[color-mix(in_srgb,var(--ink)_14%,var(--card))]',
+    access: 'bg-[color-mix(in_srgb,var(--accent)_10%,var(--card))] text-[var(--ink)]',
+    pill: 'bg-[color-mix(in_srgb,var(--ink)_10%,var(--card))] text-[var(--ink)]',
+  },
+};
+
 /** Black or white, whichever reads better on the given colour. */
 export function inkOn(hex: string): string {
   const n = Number.parseInt(hex.slice(1), 16);
