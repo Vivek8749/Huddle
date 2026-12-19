@@ -1,7 +1,7 @@
 import type { EventDetails, OrganizerEventView } from '@huddle/contracts';
 import { SitePage } from '../../../components/site/SitePage';
 import type { Highlight } from '../../../components/EventView';
-import { RegisterCard } from '../../guest/RegisterCard';
+import { RegisterTicket } from '../../guest/RegisterTicket';
 
 export function StudioSitePreview({
   view,
@@ -24,16 +24,10 @@ export function StudioSitePreview({
       media={media}
       registerHref={registrationEnabled ? '#register' : null}
       highlight={highlight}
-      aside={
-        registrationEnabled ? (
-          <RegisterCard
-            view={{
-              slug: view.event.slug,
-              registration: { open: true, remaining: null, reason: null },
-            }}
-            preview
-          />
-        ) : undefined
+      ticket={
+        registrationEnabled && (
+          <RegisterTicket view={{ slug: view.event.slug, details, registration: { open: true, remaining: null, reason: null } }} preview />
+        )
       }
     />
   );

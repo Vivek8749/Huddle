@@ -25,7 +25,8 @@ export interface SitePageProps {
   site: SiteDesign;
   media: PublicMedia[];
   highlight?: Highlight;
-  aside?: ReactNode;
+  /** The registration ticket, below the details. */
+  ticket?: ReactNode;
   /** Above the hero (organization bar). */
   top?: ReactNode;
   /** Between hero and body (latest-update banner). */
@@ -40,7 +41,7 @@ export interface SitePageProps {
 }
 
 export function SitePage(props: SitePageProps) {
-  const { details, site, media, highlight, aside, top, banner, bottom, bodyKey } = props;
+  const { details, site, media, highlight, ticket, top, banner, bottom, bodyKey } = props;
   const byId = new Map(media.map((m) => [m.id, m]));
   const art = site.custom?.on ? byId.get(site.custom.artMediaId) : undefined;
   const custom = art && site.custom;
@@ -50,9 +51,14 @@ export function SitePage(props: SitePageProps) {
   const accent = custom ? custom.colors.accent : site.accent;
   const hero = (site.heroMediaId && byId.get(site.heroMediaId)) || null;
   const blocks = site.blocks.filter((b) => b.type === 'prompt' || byId.has(b.mediaId));
+  const palette = PALETTE_COLORS[details.invitation.palette];
   const vars = {
     '--accent': accent,
     '--accent-ink': inkOn(accent),
+    '--pal-bg': palette.bg,
+    '--pal-bg2': palette.bg2,
+    '--pal-ink': palette.ink,
+    '--pal-accent': palette.accent,
     ...(custom && { '--page': custom.colors.page, '--card': custom.colors.card, '--ink': custom.colors.text }),
   } as CSSProperties;
   const Hero = HEROES[theme];
@@ -71,11 +77,11 @@ export function SitePage(props: SitePageProps) {
         key={bodyKey}
         details={details}
         highlight={highlight}
-        aside={aside}
         skin={style.skin}
         hidden={site.hidden}
         lead={!site.hidden.includes('gallery') && blocks.length > 0 ? <Gallery theme={theme} blocks={blocks} media={byId} skin={style.skin} /> : null}
       />
+      {ticket && <div className="mx-auto max-w-5xl px-5 pb-14 sm:px-8">{ticket}</div>}
       {bottom}
     </div>
   );
@@ -110,9 +116,9 @@ export function MediaView({ m, className, background }: { m: PublicMedia; classN
 
 type HeroProps = SitePageProps & { hero: PublicMedia | null; extra: PublicMedia[] };
 
-function Chips({ liveLabel, registerHref, dark }: { liveLabel?: string; registerHref?: string | null; dark: boolean }) {
-  if (!liveLabel && !registerHref) return null;
-  const chip = cx('rounded-full px-3 py-1 text-xs font-semibold backdrop-blur', dark ? 'bg-white/15 hover:bg-white/25' : 'bg-black/5 hover:bg-black/10');
+function Chips({ liveLabel, dark }: { liveLabel?: string; dark: boolean }) {
+  if (!liveLabel) return null;
+  const chip = cx('rounded-full px-3 py-1 text-xs font-semibold backdrop-blur', dark ? 'bg-white/15' : 'bg-black/5');
   return (
     <div className="flex flex-wrap items-center gap-2">
       {liveLabel && (
@@ -124,22 +130,17 @@ function Chips({ liveLabel, registerHref, dark }: { liveLabel?: string; register
           {liveLabel}
         </span>
       )}
-      {registerHref && (
-        <a href={registerHref} className={chip}>
-          Register ↓
-        </a>
-      )}
     </div>
   );
 }
 
-function CtaButton({ href, className }: { href?: string | null; className?: string }) {
+function CtaButton({ href, className, style }: { href?: string | null; className?: string; style?: CSSProperties }) {
   if (!href) return null;
   return (
     <a
       href={href}
       className={cx('inline-flex items-center gap-2 px-5 py-3 text-sm font-bold transition-transform hover:-translate-y-0.5', className)}
-      style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
+      style={{ background: 'var(--accent)', color: 'var(--accent-ink)', ...style }}
     >
       <Ticket className="size-4" aria-hidden /> Register
     </a>
@@ -153,7 +154,7 @@ function ClassicHero({ details, hero, liveLabel, registerHref }: HeroProps) {
       <Sparkles color={c.accent} />
       <div className={cx('relative mx-auto grid max-w-5xl items-center gap-8 px-5 pt-10 pb-12 sm:px-8 sm:pt-14 sm:pb-16', hero && 'md:grid-cols-[1fr_380px]')}>
         <div>
-          <Chips liveLabel={liveLabel} registerHref={registerHref} dark />
+          <Chips liveLabel={liveLabel} dark />
           <p className="mt-6 text-xs font-semibold tracking-[0.2em] uppercase" style={{ color: c.accent }}>
             {details.hostName || 'You’re invited'}
           </p>
@@ -164,6 +165,7 @@ function ClassicHero({ details, hero, liveLabel, registerHref }: HeroProps) {
             </p>
           )}
           <HeroFacts details={details} accent={c.accent} />
+          <CtaButton href={registerHref} className="mt-7 rounded-full" style={{ background: c.accent, color: c.bg }} />
         </div>
         {hero && <MediaView m={hero} background className="aspect-[4/3] w-full rotate-1 rounded-3xl shadow-2xl ring-4 ring-white/20" />}
       </div>
@@ -178,7 +180,7 @@ function PosterHero({ details, hero, extra, liveLabel, registerHref }: HeroProps
     <header className="relative overflow-hidden" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}>
       <div className={cx('mx-auto grid max-w-5xl items-center gap-10 px-5 pt-10 pb-14 sm:px-8', hero && 'md:grid-cols-[1.2fr_1fr]')}>
         <div>
-          <Chips liveLabel={liveLabel} registerHref={registerHref} dark={false} />
+          <Chips liveLabel={liveLabel} dark={false} />
           <p className="mt-6 inline-block -rotate-2 bg-slate-950 px-3 py-1 text-xs font-black tracking-widest text-white uppercase">
             {details.hostName || 'You’re invited'}
           </p>
@@ -194,6 +196,7 @@ function PosterHero({ details, hero, extra, liveLabel, registerHref }: HeroProps
               </span>
             )}
           </div>
+          <CtaButton href={registerHref} className="mt-7 border-2 border-slate-950 shadow-[4px_4px_0_0_#0f172a]" style={{ background: '#fff', color: '#020617' }} />
         </div>
         {hero && (
           <div className="relative mx-auto w-full max-w-sm pb-10">
@@ -285,7 +288,7 @@ function NightHero({ details, hero, liveLabel, registerHref }: HeroProps) {
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-slate-950/10" aria-hidden />
       <div className="relative mx-auto w-full max-w-5xl px-5 pt-24 pb-12 sm:px-8">
-        <Chips liveLabel={liveLabel} registerHref={registerHref} dark />
+        <Chips liveLabel={liveLabel} dark />
         <p className="mt-6 text-xs font-bold tracking-[0.3em] uppercase [text-shadow:0_0_12px_var(--accent)]" style={{ color: 'var(--accent)' }}>
           {details.hostName || nightLabel(details)}
         </p>
@@ -303,13 +306,14 @@ function EditorialHero({ details, hero, liveLabel, registerHref }: HeroProps) {
     <header className="text-stone-900">
       <div className="mx-auto max-w-4xl px-5 pt-10 text-center sm:px-8">
         <div className="flex justify-center">
-          <Chips liveLabel={liveLabel} registerHref={registerHref} dark={false} />
+          <Chips liveLabel={liveLabel} dark={false} />
         </div>
         <p className="mt-10 text-xs tracking-[0.35em] text-stone-500 uppercase">{details.hostName || 'You’re invited'}</p>
         <h1 className="mt-4 font-display text-5xl leading-tight font-normal italic sm:text-7xl">{details.title}</h1>
         <div className="mx-auto mt-6 h-px w-24" style={{ background: 'var(--accent)' }} aria-hidden />
         {details.tagline && <p className="mx-auto mt-6 max-w-2xl font-display text-xl text-stone-600">{details.tagline}</p>}
         <HeroFacts details={details} accent="var(--accent)" className="justify-center text-xs tracking-widest text-stone-600 uppercase" />
+        <CtaButton href={registerHref} className="mt-8" />
       </div>
       {hero && (
         <figure className="mx-auto mt-10 max-w-5xl px-5 sm:px-8">

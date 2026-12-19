@@ -1,5 +1,6 @@
 /**
  * The helper assistant on public pages: a floating "Ask" button that opens a small chat.
+ * A page can recolour it with --ask-ink, --ask-ink-hover and --ask-paper.
  * Answers come only from the published details (see services/ai/huddle_ai/skills/ask.py).
  */
 import type { AskResponse, AskTurn } from '@huddle/contracts';
@@ -89,10 +90,11 @@ export function AskAssistant({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-xl shadow-slate-900/20 hover:bg-slate-700 sm:right-6 sm:bottom-6"
+        className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-[var(--ask-ink,#0f172a)] p-3.5 text-sm font-semibold text-white shadow-xl shadow-slate-900/20 hover:bg-[var(--ask-ink-hover,#334155)] sm:right-6 sm:bottom-6 sm:px-5 sm:py-3"
       >
         <MessageCircleQuestion className="size-5" style={{ color: accent }} aria-hidden />
-        {title}
+        {/* Phones get a small round button, so it covers less of the page. */}
+        <span className="max-sm:sr-only">{title}</span>
       </button>
     );
   }
@@ -104,7 +106,7 @@ export function AskAssistant({
       onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
       className="fixed inset-x-2 bottom-2 z-40 flex h-[min(75vh,600px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[400px]"
     >
-      <header className="flex items-center gap-3 border-b border-slate-100 bg-slate-900 px-4 py-3 text-white">
+      <header className="flex items-center gap-3 border-b border-slate-100 bg-[var(--ask-ink,#0f172a)] px-4 py-3 text-white">
         <span className="flex size-8 items-center justify-center rounded-full bg-white/10">
           <Bot className="size-4" style={{ color: accent }} aria-hidden />
         </span>
@@ -117,7 +119,7 @@ export function AskAssistant({
         </button>
       </header>
 
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-4 py-4" aria-live="polite">
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[var(--ask-paper,#f8fafc)] px-4 py-4" aria-live="polite">
         {messages.length === 0 && (
           <p className="rounded-xl bg-white p-3 text-sm text-slate-600 ring-1 ring-slate-200">
             Hi! Ask me anything about the details on this page: times, venues, entrances, accessibility or registration.
@@ -128,7 +130,7 @@ export function AskAssistant({
             <div
               className={cx(
                 'max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap',
-                m.role === 'user' ? 'bg-slate-900 text-white' : m.failed ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200' : 'bg-white text-slate-800 ring-1 ring-slate-200',
+                m.role === 'user' ? 'bg-[var(--ask-ink,#0f172a)] text-white' : m.failed ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200' : 'bg-white text-slate-800 ring-1 ring-slate-200',
               )}
             >
               {m.text}
@@ -184,7 +186,7 @@ export function AskAssistant({
         <button
           type="submit"
           disabled={busy || !text.trim()}
-          className="rounded-xl bg-slate-900 p-2.5 text-white hover:bg-slate-700 disabled:bg-slate-300"
+          className="rounded-xl bg-[var(--ask-ink,#0f172a)] p-2.5 text-white hover:bg-[var(--ask-ink-hover,#334155)] disabled:bg-slate-300"
           aria-label="Send question"
         >
           <Send className="size-4" />

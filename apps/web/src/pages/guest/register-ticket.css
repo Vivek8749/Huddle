@@ -1,0 +1,102 @@
+/*
+ * The registration ticket. --tk-* are its printing inks, chosen per page theme so it always belongs
+ * to the header above it. The notches are real holes: each half is masked at the corners by the tear.
+ */
+.tk-wrap {
+  --tk-paper: color-mix(in srgb, var(--accent) 12%, #fffdf8);
+  --tk-ink: #0f172a;
+  --tk-mark: var(--tk-ink);
+  --tk-stub: var(--accent);
+  --tk-stub-ink: var(--accent-ink);
+  --tk-go: #0f172a;
+  --tk-go-ink: #fff;
+  --tk-font: Anton, Impact, sans-serif;
+  --tk-weight: 400;
+  --tk-case: uppercase;
+  --tk-round: 1.3rem;
+  --tk-hole: .95rem;
+  container-type: inline-size;
+  scroll-margin-top: 4rem;
+  filter: drop-shadow(0 14px 22px #0f172a26);
+}
+/* Classic prints in the header's own palette, as the invitation does. */
+[data-theme='classic'] .tk-wrap {
+  --tk-paper: color-mix(in srgb, var(--pal-accent) 22%, #fffdf8);
+  --tk-ink: var(--pal-bg);
+  --tk-mark: var(--pal-bg2);
+  --tk-stub: linear-gradient(150deg, var(--pal-bg2), var(--pal-bg));
+  --tk-stub-ink: var(--pal-ink);
+  --tk-go: var(--pal-accent);
+  --tk-go-ink: var(--pal-bg);
+}
+[data-theme='poster'] .tk-wrap { --tk-paper: #fff; --tk-round: .6rem; --tk-hole: 1.2rem; filter: drop-shadow(2px 0 #0f172a) drop-shadow(-2px 0 #0f172a) drop-shadow(0 2px #0f172a) drop-shadow(0 -2px #0f172a) drop-shadow(3px 3px 0 #0f172a); }
+[data-theme='summit'] .tk-wrap { --tk-paper: color-mix(in srgb, var(--accent) 7%, #fff); --tk-font: var(--font-sans); --tk-weight: 700; --tk-case: none; --tk-round: .8rem; }
+[data-theme='night'] .tk-wrap { --tk-paper: color-mix(in srgb, var(--accent) 5%, #141b2d); --tk-ink: #f8fafc; --tk-mark: var(--accent); --tk-go: #020617; color-scheme: dark; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 35%, transparent)); }
+[data-theme='editorial'] .tk-wrap { --tk-paper: #fffdf9; --tk-ink: #1c1917; --tk-go: #1c1917; --tk-font: var(--font-display); --tk-case: none; --tk-round: .2rem; filter: drop-shadow(0 1px 0 #d6d3d1) drop-shadow(0 10px 18px #1c191718); }
+[data-theme='custom'] .tk-wrap { --tk-paper: var(--card); --tk-ink: var(--ink); --tk-go: var(--ink); --tk-go-ink: var(--card); }
+
+.tk { display: grid; color: var(--tk-ink); overflow-wrap: anywhere; }
+.tk :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.tk p { margin: 0; }
+.tk-main, .tk-stub { mask-composite: intersect; }
+.tk-main { display: grid; min-width: 0; align-content: start; gap: 1.35rem; padding: 1.4rem 1.3rem 1.7rem; border-radius: var(--tk-round) var(--tk-round) 0 0; background: var(--tk-paper); mask-image: radial-gradient(circle var(--tk-hole) at 0 100%, #0000 97%, #000), radial-gradient(circle var(--tk-hole) at 100% 100%, #0000 97%, #000); }
+.tk-stub { position: relative; display: grid; align-content: center; justify-items: center; gap: 1rem; margin-top: -.5px; padding: 1.7rem 1.3rem 1.3rem; border-radius: 0 0 var(--tk-round) var(--tk-round); background: var(--tk-stub); color: var(--tk-stub-ink); text-align: center; mask-image: radial-gradient(circle var(--tk-hole) at 0 0, #0000 97%, #000), radial-gradient(circle var(--tk-hole) at 100% 0, #0000 97%, #000); }
+/* The perforation. */
+.tk-stub::before { position: absolute; top: -2px; right: 1.5rem; left: 1.5rem; border-top: 4px dotted var(--tk-stub-ink); opacity: .55; content: ''; }
+
+.tk-small { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .09em; line-height: 1.4; text-transform: uppercase; }
+.tk-print .tk-small { color: var(--tk-mark); }
+.tk-fine { font-size: .78rem; line-height: 1.45; opacity: .82; }
+.tk-print { display: flex; align-items: center; gap: 1.1rem; padding-bottom: 1.2rem; border-bottom: 2px solid color-mix(in srgb, var(--tk-ink) 18%, transparent); }
+.tk-print > div { min-width: 0; }
+.tk-date { flex: none; color: var(--tk-mark); font-size: .9rem; font-weight: 800; letter-spacing: .14em; line-height: 1; text-align: center; text-transform: uppercase; }
+.tk-date b { display: block; margin-top: .3rem; color: var(--tk-ink); font-family: var(--tk-font); font-size: 3.9rem; font-weight: var(--tk-weight); letter-spacing: -.01em; line-height: 1; }
+.tk h2 { margin: .2rem 0 .3rem; font-family: var(--tk-font); font-size: clamp(1.6rem, 5cqi, 2.7rem); font-weight: var(--tk-weight); line-height: 1.12; text-transform: var(--tk-case); }
+.tk-when { font-size: .92rem; font-weight: 600; line-height: 1.45; }
+
+/* Written on the ticket, not typed into boxes. 16px text stops phones zooming in. */
+.tk-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.2rem 1.6rem; }
+.tk-lines label { display: block; min-width: 0; cursor: text; }
+.tk-lines input { width: 100%; padding: .3rem .1rem .4rem; border: 0; border-bottom: 2px dotted color-mix(in srgb, var(--tk-ink) 55%, transparent); border-radius: 0; background: none; color: inherit; font-size: 1.1rem; font-weight: 600; line-height: 1.5; transition: border-color .15s; }
+.tk-lines input:hover { border-color: var(--tk-ink); }
+.tk .tk-lines input:focus { border-bottom: 2px solid var(--tk-ink); outline: none; background: color-mix(in srgb, var(--tk-ink) 6%, transparent); }
+.tk-needs { display: flex; min-width: 0; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; border: 0; }
+.tk-needs legend { margin-bottom: .55rem; padding: 0; }
+.tk-needs label { position: relative; display: flex; flex: 1 1 auto; min-height: 2.6rem; align-items: center; gap: .45rem; padding: .35rem .85rem; border: 1.5px solid color-mix(in srgb, var(--tk-ink) 40%, transparent); border-radius: 99px; font-size: .84rem; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.tk-needs label:hover { border-color: var(--tk-ink); }
+.tk-needs label:has(:checked) { border-color: var(--tk-ink); background: var(--tk-ink); color: var(--tk-paper); }
+.tk-needs label:has(:focus-visible) { outline: 2px solid var(--tk-ink); outline-offset: 2px; }
+.tk-needs input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.tk-needs svg { width: 1rem; height: 1rem; flex: none; }
+
+.tk-admit > div { display: flex; align-items: center; justify-content: center; gap: .9rem; }
+.tk-admit output { min-width: 4.2rem; font-family: Anton, Impact, sans-serif; font-size: 5.2rem; line-height: 1.2; }
+.tk-admit button { display: grid; width: 2.6rem; height: 2.6rem; place-items: center; border: 2px solid currentColor; border-radius: 50%; cursor: pointer; }
+.tk-admit button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 18%, transparent); }
+.tk-admit button:disabled { opacity: .4; cursor: default; }
+.tk-admit svg, .tk-calendar svg, .tk-go svg { width: 1.05rem; height: 1.05rem; }
+.tk-bars { width: min(100%, 11.5rem); height: 2.6rem; background: repeating-linear-gradient(90deg, currentColor 0 2px, #0000 2px 5px, currentColor 5px 6px, #0000 6px 8px, currentColor 8px 12px, #0000 12px 14px, currentColor 14px 15px, #0000 15px 19px, currentColor 19px 22px, #0000 22px 23px); }
+.tk-go { display: inline-flex; width: min(100%, 15rem); min-height: 3rem; align-items: center; justify-content: center; gap: .5rem; border-radius: 99px; background: var(--tk-go); color: var(--tk-go-ink); font-weight: 800; cursor: pointer; }
+[data-theme='poster'] .tk-go, [data-theme='editorial'] .tk-go { border-radius: .2rem; }
+[data-theme='summit'] .tk-go { border-radius: .5rem; }
+.tk-go:hover:not(:disabled) { filter: brightness(1.12); }
+.tk-go:disabled { cursor: default; }
+.tk-calendar { display: inline-flex; min-height: 2rem; align-items: center; gap: .45rem; font-size: .84rem; font-weight: 700; text-underline-offset: 4px; }
+.tk-calendar:hover { text-decoration: underline; }
+
+.tk-tick { width: 4.5rem; height: 4.5rem; }
+.tk-done { display: grid; justify-items: start; gap: 1.1rem; max-width: 34rem; font-size: .95rem; line-height: 1.55; }
+.tk-stamp { padding: .35rem .9rem; transform: rotate(-2.5deg); border: 3px solid var(--tk-mark); border-radius: .4rem; color: var(--tk-mark); font-family: var(--tk-font); font-size: 1.7rem; font-weight: var(--tk-weight); line-height: 1.25; text-transform: var(--tk-case); }
+.tk-closed { font-size: 1.1rem; font-weight: 700; }
+
+/* Wide enough to lie flat: the stub moves to the right and the tear runs top to bottom. */
+@container (min-width: 46rem) {
+  .tk { grid-template-columns: minmax(0, 1fr) 17rem; }
+  .tk-main { padding: 1.9rem 2.2rem 1.8rem; border-radius: var(--tk-round) 0 0 var(--tk-round); mask-image: radial-gradient(circle var(--tk-hole) at 100% 0, #0000 97%, #000), radial-gradient(circle var(--tk-hole) at 100% 100%, #0000 97%, #000); }
+  .tk-stub { margin: 0 0 0 -.5px; padding: 1.8rem 1.6rem; border-radius: 0 var(--tk-round) var(--tk-round) 0; mask-image: radial-gradient(circle var(--tk-hole) at 0 0, #0000 97%, #000), radial-gradient(circle var(--tk-hole) at 0 100%, #0000 97%, #000); }
+  .tk-stub::before { top: 1.5rem; right: auto; bottom: 1.5rem; left: -2px; border-top: 0; border-left: 4px dotted var(--tk-stub-ink); }
+  .tk-needs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .7rem; }
+  .tk-print { gap: 1.6rem; }
+  .tk-date b { font-size: 5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tk-lines input { transition: none; } }

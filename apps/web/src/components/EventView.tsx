@@ -97,14 +97,12 @@ export function Sparkles({ color }: { color: string }) {
 export function EventBody({
   details,
   highlight,
-  aside,
   lead,
   skin = CLASSIC_SKIN,
   hidden = [],
 }: {
   details: EventDetails;
   highlight?: Highlight;
-  aside?: ReactNode;
   /** Shown above the schedule (the photo gallery). */
   lead?: ReactNode;
   skin?: Skin;
@@ -124,104 +122,101 @@ export function EventBody({
   const flash = 'cue-flash !border-cue-400 ring-2 ring-cue-100';
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[1fr_340px]">
-      <div className="min-w-0 space-y-10">
-        {details.description && <p className={cx('text-lg leading-relaxed whitespace-pre-line', skin.text)}>{details.description}</p>}
+    <div className="mx-auto max-w-5xl space-y-10 px-5 py-10 sm:px-8">
+      {details.description && <p className={cx('max-w-3xl text-lg leading-relaxed whitespace-pre-line', skin.text)}>{details.description}</p>}
 
-        {lead}
+      {lead}
 
-        {show('schedule') && sessions.length > 0 && (
-          <section aria-labelledby="schedule-heading">
-            <h2 id="schedule-heading" className={cx('mb-4', skin.heading)}>
-              Schedule
-            </h2>
-            <ol className="space-y-3">
-              {sessions.map((s, i) => {
-                const place = locations.get(s.locationId);
-                const changed = changedSessions.has(s.id);
-                const newDay = i === 0 || sessions[i - 1]!.startsAt.slice(0, 10) !== s.startsAt.slice(0, 10);
-                const color = skin.venueColors ? venueColor.get(s.locationId) : undefined;
-                return (
-                  <li key={s.id}>
-                    {newDay && multiDay && <p className={cx('mt-4 mb-2 text-sm font-semibold', skin.muted)}>{formatDate(s.startsAt)}</p>}
-                    <div
-                      className={cx('flex gap-4 p-4 transition-shadow', skin.card, changed && flash)}
-                      style={color ? { borderLeft: `4px solid ${color}` } : undefined}
-                    >
-                      <div className="w-20 shrink-0 pt-0.5 text-right">
-                        <p className={cx('text-sm font-bold', skin.title)}>{formatTime(s.startsAt)}</p>
-                        <p className={cx('text-xs', skin.muted)}>{formatTime(s.endsAt)}</p>
-                      </div>
-                      <div className="min-w-0 flex-1 border-l border-current/10 pl-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className={cx('font-semibold', skin.title)}>{s.title}</h3>
-                          {changed && <UpdatedBadge />}
-                        </div>
-                        {place && (
-                          <p className={cx('mt-1 inline-flex items-center gap-1.5 text-sm', changed ? 'font-semibold text-cue-600' : skin.text)}>
-                            {place.indoor ? <DoorOpen className="size-4" aria-hidden /> : <Sun className="size-4" aria-hidden />}
-                            <span style={color && !changed ? { color } : undefined}>{place.name}</span>
-                            <span className={cx('text-xs font-normal', skin.muted)}>· {place.indoor ? 'indoors' : 'outdoors'}</span>
-                          </p>
-                        )}
-                        {s.description && <p className={cx('mt-1 text-sm', skin.text)}>{s.description}</p>}
-                        {s.host && (
-                          <p className={cx('mt-1 inline-flex items-center gap-1 text-xs', skin.muted)}>
-                            <Users className="size-3.5" aria-hidden /> {s.host}
-                          </p>
-                        )}
-                      </div>
+      {show('schedule') && sessions.length > 0 && (
+        <section aria-labelledby="schedule-heading">
+          <h2 id="schedule-heading" className={cx('mb-4', skin.heading)}>
+            Schedule
+          </h2>
+          <ol className="space-y-3">
+            {sessions.map((s, i) => {
+              const place = locations.get(s.locationId);
+              const changed = changedSessions.has(s.id);
+              const newDay = i === 0 || sessions[i - 1]!.startsAt.slice(0, 10) !== s.startsAt.slice(0, 10);
+              const color = skin.venueColors ? venueColor.get(s.locationId) : undefined;
+              return (
+                <li key={s.id}>
+                  {newDay && multiDay && <p className={cx('mt-4 mb-2 text-sm font-semibold', skin.muted)}>{formatDate(s.startsAt)}</p>}
+                  <div
+                    className={cx('flex gap-4 p-4 transition-shadow', skin.card, changed && flash)}
+                    style={color ? { borderLeft: `4px solid ${color}` } : undefined}
+                  >
+                    <div className="w-20 shrink-0 pt-0.5 text-right">
+                      <p className={cx('text-sm font-bold', skin.title)}>{formatTime(s.startsAt)}</p>
+                      <p className={cx('text-xs', skin.muted)}>{formatTime(s.endsAt)}</p>
                     </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
-
-        {show('venues') && details.locations.length > 0 && (
-          <section aria-labelledby="venues-heading">
-            <h2 id="venues-heading" className={cx('mb-4', skin.heading)}>
-              Where to go
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {details.locations.map((l) => (
-                <LocationCard
-                  key={l.id}
-                  location={l}
-                  skin={skin}
-                  changed={changedLocations.has(l.id)}
-                  color={skin.venueColors ? venueColor.get(l.id) : undefined}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {show('notes') && details.guestNotes.length > 0 && (
-          <section aria-labelledby="notes-heading">
-            <h2 id="notes-heading" className={cx('mb-4', skin.heading)}>
-              Good to know
-            </h2>
-            <ul className="space-y-2">
-              {details.guestNotes.map((note, i) => (
-                <li key={i} className={cx('flex gap-3 p-3 text-sm', skin.note, skin.text)}>
-                  <Snowflake className="mt-0.5 size-4 shrink-0 text-[var(--accent,#0ea5e9)]" aria-hidden /> {note}
+                    <div className="min-w-0 flex-1 border-l border-current/10 pl-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className={cx('font-semibold', skin.title)}>{s.title}</h3>
+                        {changed && <UpdatedBadge />}
+                      </div>
+                      {place && (
+                        <p className={cx('mt-1 inline-flex items-center gap-1.5 text-sm', changed ? 'font-semibold text-cue-600' : skin.text)}>
+                          {place.indoor ? <DoorOpen className="size-4" aria-hidden /> : <Sun className="size-4" aria-hidden />}
+                          <span style={color && !changed ? { color } : undefined}>{place.name}</span>
+                          <span className={cx('text-xs font-normal', skin.muted)}>· {place.indoor ? 'indoors' : 'outdoors'}</span>
+                        </p>
+                      )}
+                      {s.description && <p className={cx('mt-1 text-sm', skin.text)}>{s.description}</p>}
+                      {s.host && (
+                        <p className={cx('mt-1 inline-flex items-center gap-1 text-xs', skin.muted)}>
+                          <Users className="size-3.5" aria-hidden /> {s.host}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {details.contactEmail && (
-          <p className={cx('flex items-center gap-2 text-sm', skin.muted)}>
-            <Info className="size-4" aria-hidden /> Questions? Email{' '}
-            <a className={cx('font-medium underline', skin.title)} href={`mailto:${details.contactEmail}`}>
-              {details.contactEmail}
-            </a>
-          </p>
-        )}
-      </div>
-      {aside && <aside className="lg:sticky lg:top-16 lg:self-start">{aside}</aside>}
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
+      {show('venues') && details.locations.length > 0 && (
+        <section aria-labelledby="venues-heading">
+          <h2 id="venues-heading" className={cx('mb-4', skin.heading)}>
+            Where to go
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {details.locations.map((l) => (
+              <LocationCard
+                key={l.id}
+                location={l}
+                skin={skin}
+                changed={changedLocations.has(l.id)}
+                color={skin.venueColors ? venueColor.get(l.id) : undefined}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {show('notes') && details.guestNotes.length > 0 && (
+        <section aria-labelledby="notes-heading">
+          <h2 id="notes-heading" className={cx('mb-4', skin.heading)}>
+            Good to know
+          </h2>
+          <ul className="space-y-2">
+            {details.guestNotes.map((note, i) => (
+              <li key={i} className={cx('flex gap-3 p-3 text-sm', skin.note, skin.text)}>
+                <Snowflake className="mt-0.5 size-4 shrink-0 text-[var(--accent,#0ea5e9)]" aria-hidden /> {note}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {details.contactEmail && (
+        <p className={cx('flex items-center gap-2 text-sm', skin.muted)}>
+          <Info className="size-4" aria-hidden /> Questions? Email{' '}
+          <a className={cx('font-medium underline', skin.title)} href={`mailto:${details.contactEmail}`}>
+            {details.contactEmail}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

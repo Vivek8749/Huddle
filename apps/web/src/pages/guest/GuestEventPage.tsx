@@ -11,7 +11,7 @@ import { announcementUrl, ApiError, api } from '../../lib/api';
 import { timeAgo, useInterval, useLoad, useNow } from '../../lib/hooks';
 import { eventPath, orgPath } from '../../lib/links';
 import { NotFound } from '../NotFound';
-import { RegisterCard } from './RegisterCard';
+import { RegisterTicket } from './RegisterTicket';
 
 const POLL_MS = 20_000;
 
@@ -74,7 +74,7 @@ export function GuestEventPage() {
         banner={update && <UpdateBanner view={view} key={`banner-${flashKey}`} />}
         bodyKey={flashKey}
         highlight={update ? { sessionIds: update.sessionIds, locationIds: update.locationIds } : undefined}
-        aside={<RegisterCard view={view} onRegistered={() => void reload(true)} />}
+        ticket={<RegisterTicket view={view} onRegistered={() => void reload(true)} />}
         bottom={
           <footer className="border-t border-current/10 py-8 text-center text-xs opacity-70">
             <Radio className="mr-1 inline size-3.5" /> This page updates itself. Version {view.version}. Powered by{' '}
