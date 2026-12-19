@@ -9,6 +9,11 @@ export interface Config {
   region: string;
   /** Base URL guests open, used for links in emails. */
   publicBaseUrl: string;
+  /**
+   * Folder with the built web app, when one public container serves everything (see Dockerfile).
+   * Sign-in there can't confirm email addresses, so nothing may rely on them.
+   */
+  webDir: string | null;
   auth: { mode: 'dev' } | { mode: 'cognito'; domain: string; clientId: string };
   table: { kind: 'dynamodb'; name: string } | { kind: 'file'; path: string };
   ai: { kind: 'lambda'; functionName: string } | { kind: 'http'; url: string };
@@ -27,6 +32,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     region,
     publicBaseUrl: (env.PUBLIC_BASE_URL ?? 'http://localhost:5173').replace(/\/$/, ''),
+    webDir: env.WEB_DIR ? resolve(env.WEB_DIR) : null,
     auth:
       env.AUTH_MODE === 'cognito'
         ? { mode: 'cognito', domain: required(env, 'COGNITO_DOMAIN'), clientId: required(env, 'COGNITO_CLIENT_ID') }

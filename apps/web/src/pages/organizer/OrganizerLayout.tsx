@@ -22,6 +22,7 @@ const SECTIONS: Array<{ to: string; label: string; icon: ReactNode }> = [
 
 export function OrganizerLayout() {
   const [state, setState] = useState<'checking' | 'ready' | Error>('checking');
+  const [historyOn, setHistoryOn] = useState(false);
   const [orgView, setOrgView] = useState<OrganizerOrgView | null>(null);
   const [designDirty, setDesignDirty] = useState(false);
   const location = useLocation();
@@ -30,7 +31,7 @@ export function OrganizerLayout() {
   useEffect(() => {
     (async () => {
       try {
-        await loadConfig();
+        setHistoryOn((await loadConfig()).features.history);
         if (!(await isSignedIn())) {
           // Someone following a teammate's invite is probably new here.
           const invited = new URLSearchParams(window.location.search).has('join');
@@ -116,7 +117,7 @@ export function OrganizerLayout() {
             </nav>
           )}
           <div className="flex items-center gap-3">
-            {(org || location.pathname === HISTORY) && (
+            {historyOn && (org || location.pathname === HISTORY) && (
               <NavLink to={HISTORY} onClick={guardNavigation} className="app-history" aria-label="My event history" title="My event history">
                 <Ticket aria-hidden />
               </NavLink>

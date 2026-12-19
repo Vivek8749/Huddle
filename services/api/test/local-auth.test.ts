@@ -7,10 +7,10 @@ import type { ApiRequest, ApiResponse } from '../src/http/types.js';
 
 const stores: string[] = [];
 
-async function makeAuth(now?: () => number) {
+async function makeAuth(now?: () => number, hosted?: boolean) {
   const dataDir = await mkdtemp(join(tmpdir(), 'huddle-local-auth-'));
   stores.push(dataDir);
-  return { dataDir, auth: await LocalAuth.open(dataDir, now) };
+  return { dataDir, auth: await LocalAuth.open(dataDir, now, hosted) };
 }
 
 function request(method: string, path: string, body?: unknown, cookie?: string, origin?: string): ApiRequest {
@@ -154,5 +154,12 @@ describe('local account auth', () => {
     );
     expect(tooShort.status).toBe(400);
     expect(tooLong.status).toBe(400);
+  });
+
+  it('marks addresses unconfirmed and cookies secure on a public site', async () => {
+    const { auth } = await makeAuth(undefined, true);
+    const response = await auth.handle(request('POST', '/api/auth/register', { email: 'asha@example.test', password: 'long enough' }));
+    expect(response.headers?.['set-cookie']).toContain('; Secure');
+    expect(auth.userForCookie(cookieFrom(response))).toMatchObject({ email: 'asha@example.test', emailVerified: false });
   });
 });

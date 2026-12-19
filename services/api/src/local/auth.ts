@@ -34,10 +34,12 @@ export class LocalAuth {
   private constructor(
     private readonly dataDir: string,
     private readonly now: () => number,
+    private readonly hosted: boolean,
   ) {}
 
-  static async open(dataDir: string, now: () => number = Date.now): Promise<LocalAuth> {
-    const auth = new LocalAuth(dataDir, now);
+  /** `hosted`: reachable from the internet over HTTPS, rather than only from this computer. */
+  static async open(dataDir: string, now: () => number = Date.now, hosted = false): Promise<LocalAuth> {
+    const auth = new LocalAuth(dataDir, now, hosted);
     await mkdir(dataDir, { recursive: true });
     try {
       const parsed = JSON.parse(await readFile(auth.accountsPath(), 'utf8')) as AccountFile;
@@ -74,7 +76,7 @@ export class LocalAuth {
       if (request.method === 'POST' && request.path === '/api/auth/login') return await this.login(request.body);
       if (request.method === 'POST' && request.path === '/api/auth/logout') {
         this.sessions.delete(readCookie(request.headers.cookie, SESSION_COOKIE) ?? '');
-        return json(200, { user: null }, { 'set-cookie': expiredCookie() });
+        return json(200, { user: null }, { 'set-cookie': this.cookie('', 0) });
       }
 
       return json(404, { error: { code: 'not_found', message: 'No such endpoint' } });
@@ -101,7 +103,8 @@ export class LocalAuth {
       this.sessions.delete(token);
       return null;
     }
-    return { id: account.id, email: account.email };
+    // Nobody checks these addresses, so on a public site they prove nothing.
+    return { id: account.id, email: account.email, ...(this.hosted && { emailVerified: false }) };
   }
 
   static allowsOrigin(origin: string | undefined, requestHost: string | undefined): boolean {
@@ -143,7 +146,11 @@ export class LocalAuth {
   private startSession(account: Account): ApiResponse {
     const token = randomBytes(32).toString('base64url');
     this.sessions.set(token, { userId: account.id, expiresAt: this.now() + SESSION_TTL_MS });
-    return json(200, { user: { id: account.id, email: account.email } }, { 'set-cookie': sessionCookie(token) });
+    return json(200, { user: { id: account.id, email: account.email } }, { 'set-cookie': this.cookie(token, Math.floor(SESSION_TTL_MS / 1000)) });
+  }
+
+  private cookie(token: string, maxAge: number): string {
+    return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${this.hosted ? '; Secure' : ''}`;
   }
 
   private async withWriteLock<T>(action: () => Promise<T>): Promise<T> {
@@ -208,15 +215,6 @@ function readCookie(cookieHeader: string | undefined, name: string): string | nu
     if (key === name) return value.join('=') || null;
   }
   return null;
-}
-
-function sessionCookie(token: string): string {
-  const maxAge = Math.floor(SESSION_TTL_MS / 1000);
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
-}
-
-function expiredCookie(): string {
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
 function isAllowedLocalOrigin(origin: string | undefined, requestHost: string | undefined): boolean {

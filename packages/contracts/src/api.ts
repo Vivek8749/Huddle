@@ -473,7 +473,12 @@ export interface ClientConfig {
   publicBaseUrl: string;
   authMode: 'dev' | 'cognito';
   cognito: { domain: string; clientId: string; region: string } | null;
-  features: { audio: boolean; email: 'ses' | 'outbox' };
+  features: {
+    audio: boolean;
+    email: 'ses' | 'outbox';
+    /** "My event history" needs confirmed email addresses. */
+    history: boolean;
+  };
   ai: { provider: string };
 }
 
