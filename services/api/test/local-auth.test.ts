@@ -130,6 +130,20 @@ describe('local account auth', () => {
     expect(LocalAuth.allowsOrigin('https://evil.example', 'localhost:8787')).toBe(false);
   });
 
+  it('accepts Qwen browser requests through its Vite proxy only on the matching API', async () => {
+    const { auth } = await makeAuth();
+    const host = '127.0.0.1:8797';
+    for (const origin of ['http://127.0.0.1:5174', 'http://localhost:5174', 'http://[::1]:5174']) {
+      const req = request('POST', '/api/auth/logout', {}, undefined, origin);
+      req.headers.host = host;
+      expect(LocalAuth.allowsOrigin(origin, host)).toBe(true);
+      expect((await auth.handle(req)).status).toBe(200);
+      expect(LocalAuth.allowsOrigin(origin, '127.0.0.1:8787')).toBe(false);
+    }
+    expect(LocalAuth.allowsOrigin('http://example.com:5174', host)).toBe(false);
+    expect(LocalAuth.allowsOrigin('http://localhost:5175', host)).toBe(false);
+  });
+
   it('enforces the password length bounds', async () => {
     const { auth } = await makeAuth();
     const tooShort = await auth.handle(

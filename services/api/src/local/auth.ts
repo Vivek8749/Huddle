@@ -226,15 +226,9 @@ function isAllowedLocalOrigin(origin: string | undefined, requestHost: string | 
     if (!['http:', 'https:'].includes(parsed.protocol)) return false;
     if (requestHost && parsed.host === requestHost) return true;
     if (parsed.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) return false;
-    const allowedHosts = new Set([
-      'localhost:5173',
-      '127.0.0.1:5173',
-      '[::1]:5173',
-      'localhost:4173',
-      '127.0.0.1:4173',
-      '[::1]:4173',
-    ]);
-    return allowedHosts.has(parsed.host);
+    // Vite forwards the browser Origin but can replace Host with the local API address.
+    if (parsed.port === '5174') return ['127.0.0.1:8797', 'localhost:8797', '[::1]:8797'].includes(requestHost ?? '');
+    return parsed.port === '5173' || parsed.port === '4173';
   } catch {
     return false;
   }
