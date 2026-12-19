@@ -7,7 +7,6 @@ import { ArrowRight, Building2, KeyRound, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { api } from '../../../../lib/api';
-import { loadConfig } from '../../../../lib/config';
 import { useLoad } from '../../../../lib/hooks';
 import { useOrg } from '../context';
 import { CreateOrganization } from './CreateOrganization';
@@ -27,7 +26,6 @@ export function WelcomeRoute() {
   const from = (useLocation().state as { from?: string } | null)?.from;
   const [path, setPath] = useState<Path>(code ? 'join' : 'choose');
   const [created, setCreated] = useState(false);
-  const { data: config } = useLoad(loadConfig, []);
   const { data: tickets } = useLoad(api.myEvents, []);
   const org = orgView.organization;
 
@@ -45,7 +43,7 @@ export function WelcomeRoute() {
       <header className="org-top">
         <p className="hd-eyebrow">WELCOME TO HUDDLE</p>
         <h1>{path === 'join' ? 'Join your team' : path === 'create' ? 'Set up your organization' : 'What brings you here?'}</h1>
-        {path === 'choose' && <p>To run events, start an organization or join one. It can be a club, a company, or just you.{config?.features.history && ' Here as a guest? Your tickets are one tap away.'}</p>}
+        {path === 'choose' && <p>To run events, start an organization or join one. It can be a club, a company, or just you. Here as a guest? Your tickets are one tap away.</p>}
       </header>
       {path === 'choose' ? (
         <div className="wl-doors">
@@ -67,7 +65,7 @@ export function WelcomeRoute() {
             </span>
             <ArrowRight aria-hidden />
           </button>
-          {config?.features.history && <Link to="/app/history">
+          <Link to="/app/history">
             <img src="/landing/disco.webp" alt="" />
             <span>
               <Ticket aria-hidden />
@@ -75,7 +73,7 @@ export function WelcomeRoute() {
               <small>{ticketsNote(tickets)}</small>
             </span>
             <ArrowRight aria-hidden />
-          </Link>}
+          </Link>
         </div>
       ) : path === 'create' ? (
         <CreateOrganization onReady={finish} onBack={() => setPath('choose')} />

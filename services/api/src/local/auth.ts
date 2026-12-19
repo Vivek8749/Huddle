@@ -103,8 +103,7 @@ export class LocalAuth {
       this.sessions.delete(token);
       return null;
     }
-    // Nobody checks these addresses, so on a public site they prove nothing.
-    return { id: account.id, email: account.email, ...(this.hosted && { emailVerified: false }) };
+    return { id: account.id, email: account.email };
   }
 
   static allowsOrigin(origin: string | undefined, requestHost: string | undefined): boolean {

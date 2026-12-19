@@ -156,10 +156,10 @@ describe('local account auth', () => {
     expect(tooLong.status).toBe(400);
   });
 
-  it('marks addresses unconfirmed and cookies secure on a public site', async () => {
+  it('marks cookies secure on a public site', async () => {
     const { auth } = await makeAuth(undefined, true);
     const response = await auth.handle(request('POST', '/api/auth/register', { email: 'asha@example.test', password: 'long enough' }));
     expect(response.headers?.['set-cookie']).toContain('; Secure');
-    expect(auth.userForCookie(cookieFrom(response))).toMatchObject({ email: 'asha@example.test', emailVerified: false });
+    expect(auth.userForCookie(cookieFrom(response))).toMatchObject({ email: 'asha@example.test' });
   });
 });

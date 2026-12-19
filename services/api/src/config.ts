@@ -11,7 +11,7 @@ export interface Config {
   publicBaseUrl: string;
   /**
    * Folder with the built web app, when one public container serves everything (see Dockerfile).
-   * Sign-in there can't confirm email addresses, so nothing may rely on them.
+   * For demos only: sign-in there doesn't confirm email addresses, so "My event history" opens for whoever types one.
    */
   webDir: string | null;
   auth: { mode: 'dev' } | { mode: 'cognito'; domain: string; clientId: string };

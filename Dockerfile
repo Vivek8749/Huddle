@@ -1,6 +1,6 @@
 # Huddle in one container, for hosts other than AWS: the web app and API (Node) with the AI service (Python) beside it.
 # It runs the local stand-ins, so data lives in the container and is lost when it restarts, emails aren't
-# delivered and the AI gives offline sample answers. The full deployment is scripts/deploy.sh.
+# delivered, sign-in doesn't confirm email addresses and the AI gives offline sample answers. The full deployment is scripts/deploy.sh.
 #
 #   docker build -t huddle . && docker run -p 10000:10000 -e PUBLIC_BASE_URL=http://localhost:10000 huddle
 FROM node:22-bookworm-slim AS build

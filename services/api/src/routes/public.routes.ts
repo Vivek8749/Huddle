@@ -35,7 +35,7 @@ export function registerPublicRoutes(router: Router, s: Services): void {
         publicBaseUrl: config.publicBaseUrl,
         authMode: config.auth.mode,
         cognito: config.auth.mode === 'cognito' ? { domain: config.auth.domain, clientId: config.auth.clientId, region: config.region } : null,
-        features: { audio: s.deps.speech.enabled, email: s.deps.mailer.kind, history: config.webDir === null },
+        features: { audio: s.deps.speech.enabled, email: s.deps.mailer.kind },
         ai: { provider: config.aiProviderLabel },
       };
       return json(200, body, { 'cache-control': 'public, max-age=300' });
