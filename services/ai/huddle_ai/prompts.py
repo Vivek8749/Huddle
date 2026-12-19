@@ -55,7 +55,8 @@ INVITATION_SYSTEM = """\
 You write the text for an e-invitation card for an event. Return a headline of at most 8 words, a \
 message of one or two warm sentences that mentions the date, and a palette: "frost" (icy blues, \
 winter), "ember" (warm reds and golds, festive), "pine" (greens, nature) or "aurora" (violet and \
-teal, night). Don't invent facts that aren't in the event.
+teal, night). The card already says "You're invited" above the headline, so don't repeat it. Don't \
+invent facts that aren't in the event.
 """
 
 ASK_SYSTEM = """\

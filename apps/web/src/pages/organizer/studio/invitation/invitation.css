@@ -1,0 +1,234 @@
+/* E-invitation: the card fills one side, a slim control column sits on the other, as on Design & photos. */
+.invite-editor {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: row-reverse;
+  color: #32142f;
+  font-family: 'DM Sans Variable', 'DM Sans', sans-serif;
+}
+.invite-editor button:focus-visible,
+.invite-editor a:focus-visible { outline: 2px solid #fa461f; outline-offset: 2px; }
+
+.invite-stage { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.invite-canvas {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  padding: 14px;
+  background: #f1e7dd;
+}
+.invite-actions { display: flex; flex: none; gap: 2px; }
+.invite-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  height: 30px;
+  padding: 0 .6rem;
+  border-radius: 8px;
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.invite-actions :is(button, a):hover { background: rgb(50 20 47 / .07); }
+.invite-actions svg { width: 15px; height: 15px; color: #fa461f; }
+
+/* As large as the space allows, always 4:5. */
+.invite-canvas { container-type: size; }
+.invite-card {
+  position: relative;
+  width: min(100cqw, 80cqh, 640px);
+  aspect-ratio: 4 / 5;
+  container-type: inline-size;
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgb(50 20 47 / .24);
+}
+.invite-card > svg { display: block; width: 100%; height: 100%; border-radius: inherit; }
+
+.invite-hotspot {
+  position: absolute;
+  border-radius: 8px;
+  outline: 2px dashed transparent;
+  outline-offset: 6px;
+  cursor: text;
+  transition: outline-color .15s ease;
+}
+.invite-hotspot:hover { outline-color: color-mix(in srgb, var(--card-ink) 60%, transparent); }
+.invite-editor .invite-hotspot:focus-visible { outline: 2px solid var(--card-ink); outline-offset: 6px; }
+.invite-hotspot svg {
+  position: absolute;
+  top: -12px;
+  right: -27px;
+  width: 26px;
+  height: 26px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #fff;
+  color: #fa461f;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .25);
+}
+.invite-text {
+  position: absolute;
+  box-sizing: content-box;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  outline: 2px solid var(--card-ink);
+  outline-offset: 6px;
+  background: none;
+  caret-color: var(--card-ink);
+  color: var(--card-ink);
+  resize: none;
+}
+.invite-text::selection { background: rgb(255 255 255 / .28); }
+.invite-count {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  padding: .15rem .6rem;
+  border-radius: 999px;
+  background: #fff;
+  font-size: .7rem;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.invite-panel {
+  width: 320px;
+  flex: none;
+  overflow-y: auto;
+  padding: 0 16px 24px;
+  border-right: 1px solid #eadfd6;
+  background: #fffdfa;
+  font-size: .8125rem;
+  scrollbar-width: thin;
+}
+.invite-panel header { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+.invite-panel h2 { font-size: 14px; font-weight: 800; }
+.invite-hint { margin-bottom: 12px; color: #755e70; font-size: 12px; }
+.invite-panel section { padding-block: 12px 16px; border-top: 1px solid #eadfd6; }
+.invite-panel h3 { display: flex; align-items: center; gap: .35rem; margin-bottom: 9px; font-weight: 800; }
+.invite-panel h3 svg { width: 15px; height: 15px; color: #fa461f; }
+.invite-status { display: inline-flex; align-items: center; gap: .25rem; color: #755e70; font-size: 12px; font-weight: 600; }
+.invite-status svg { width: 13px; height: 13px; }
+.invite-status.is-error { color: #a32a12; font-weight: 800; }
+
+.invite-looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.invite-looks button { font-size: 11px; font-weight: 700; text-align: center; text-transform: capitalize; }
+.invite-looks svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px rgb(50 20 47 / .12);
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.invite-looks button:hover svg { transform: translateY(-2px) rotate(-1deg); }
+.invite-looks button[aria-pressed='true'] svg { box-shadow: 0 0 0 2px #fffdfa, 0 0 0 4px #fa461f; }
+
+.invite-tones { display: flex; flex-wrap: wrap; gap: 6px; }
+.invite-tones > button {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  height: 30px;
+  padding: 0 .75rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform .16s ease;
+}
+.invite-tones > button:nth-of-type(1) { background: #ffd3c4; }
+.invite-tones > button:nth-of-type(2) { background: #f6db78; }
+.invite-tones > button:nth-of-type(3) { background: #e6dbea; }
+.invite-tones > button:nth-of-type(4) { background: #ffd0e0; }
+.invite-tones > button:hover:enabled { transform: translateY(-1px); }
+.invite-tones > button:disabled { opacity: .6; }
+.invite-tones svg { width: 13px; height: 13px; }
+.invite-tones form { flex: 1 1 100%; }
+.invite-tones input {
+  width: 100%;
+  height: 32px;
+  padding: 0 .8rem;
+  border: 1.5px dashed rgb(50 20 47 / .28);
+  border-radius: 999px;
+  background: none;
+  font-size: 12px;
+  outline: 0;
+}
+.invite-tones input:focus { border-color: #fa461f; border-style: solid; }
+.invite-tones input::placeholder,
+.invite-emails input::placeholder { color: #806a7b; }
+.invite-undo { display: inline-flex; align-items: center; gap: .3rem; margin-top: 10px; color: #b5300f; font-size: 12px; font-weight: 800; }
+.invite-undo svg { width: 14px; height: 14px; }
+
+.invite-emails {
+  display: flex;
+  max-height: 190px;
+  min-height: 72px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 5px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1.5px solid rgb(50 20 47 / .2);
+  border-radius: 14px;
+  background: #fff;
+  cursor: text;
+}
+.invite-emails:focus-within { border-color: #fa461f; }
+.invite-email {
+  display: inline-flex;
+  max-width: 100%;
+  height: 26px;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px 0 10px;
+  border-radius: 999px;
+  background: #f6db7880;
+  font-size: 12px;
+  font-weight: 600;
+}
+.invite-email > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-email.is-wrong { background: #ffd9cf; color: #a32a12; }
+.invite-email button { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border-radius: 50%; }
+.invite-email button:hover { background: rgb(50 20 47 / .12); }
+.invite-email svg { width: 12px; height: 12px; }
+.invite-emails input { min-width: 120px; height: 26px; flex: 1; padding: 0 4px; background: none; font-size: 13px; outline: 0; }
+.invite-problem { margin-top: 7px; color: #a32a12; font-size: 12px; overflow-wrap: anywhere; }
+.invite-send {
+  display: flex;
+  width: 100%;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: #fa461f;
+  color: #fff;
+  font-weight: 800;
+  transition: background .15s ease;
+}
+.invite-send:hover:enabled { background: #32142f; }
+.invite-send:disabled { background: rgb(50 20 47 / .1); color: #755e70; }
+.invite-send svg { width: 15px; height: 15px; }
+.invite-locked { display: flex; gap: .45rem; padding: .7rem .8rem; border-radius: 12px; background: #fff2d9; }
+.invite-locked svg { width: 15px; height: 15px; flex: none; margin-top: .1rem; color: #fa461f; }
+
+/* Phones and tablets: the card first, the controls under it, one scroll. */
+@media (max-width: 999px) {
+  .invite-editor { display: block; overflow-y: auto; }
+  .invite-canvas { height: min(calc((100vw - 28px) * 1.25 + 28px), 70vh); min-height: 340px; flex: none; }
+  .invite-panel { width: auto; overflow: visible; border-right: 0; }
+  .invite-looks { max-width: 420px; }
+}
+@media (max-width: 639px) {
+  .invite-actions span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-looks button:hover svg,
+  .invite-tones > button:hover:enabled { transform: none; }
+}

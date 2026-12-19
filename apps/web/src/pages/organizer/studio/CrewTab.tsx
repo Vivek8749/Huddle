@@ -37,7 +37,7 @@ export function CrewTab({ eventId, details, onChanged }: { eventId: string; deta
   }
 
   return (
-    <div className="grid gap-8 p-5 sm:p-8 xl:grid-cols-[380px_1fr]">
+    <div className="studio-page grid gap-8 xl:grid-cols-[380px_minmax(0,1fr)]">
       <form onSubmit={add} className="card h-fit space-y-4 p-5">
         <h2 className="flex items-center gap-2 font-semibold">
           <UserPlus className="size-4" /> Add crew or volunteer

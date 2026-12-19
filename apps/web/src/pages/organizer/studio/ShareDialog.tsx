@@ -33,12 +33,12 @@ export function ShareDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#32142f]/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#32142f]/70 p-4 backdrop-blur-sm sm:items-center"
     >
       <section
         ref={ref}
         tabIndex={-1}
-        className="w-full max-w-xl rounded-[2rem] border border-[#ffa7c6] bg-[#fff2d9] p-5 text-[#32142f] shadow-2xl outline-none sm:p-7"
+        className="my-2 max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-[#ffa7c6] bg-[#fff2d9] p-5 text-[#32142f] shadow-2xl outline-none sm:my-8 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -78,7 +78,7 @@ export function ShareDialog({
                 icon={<Copy className="size-4" />}
                 onClick={() => onCopy(link.url)}
               >
-                Copy link
+                Copy {link.label.toLowerCase()}
               </Button>
             </div>
           ))}

@@ -101,7 +101,7 @@ export function ContentTab({ view, onChange }: { view: OrganizerEventView; onCha
 
   return (
     <div className="pb-24">
-      <div className="mx-auto max-w-3xl space-y-6 px-5 py-6">
+      <div className="mx-auto max-w-3xl space-y-4 px-5 py-4">
         <p className="flex gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           Prefer typing to chatting? Edit anything here.{live && ' Guests see your changes after you review and publish them.'}

@@ -1,204 +1,183 @@
-import type { Invitation, OrganizerEventView } from '@huddle/contracts';
-import { Download, ExternalLink, Send, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { PalettePicker } from '../../../components/Brand';
-import { downloadPng, InvitationCard } from '../../../components/InvitationCard';
-import { Button, useToast } from '../../../components/ui';
+/** The e-invitation: edit the card itself on one side, its look, wording and delivery on the other. */
+import type { Invitation, OrganizerEventView, Palette } from '@huddle/contracts';
+import { AlertTriangle, Check, Copy, Download, ExternalLink, Loader2, Lock, Sparkles, Undo2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { downloadPng } from '../../../components/invitation/download';
+import { useToast } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { absolute, eventPath } from '../../../lib/links';
+import { CardEditor } from './invitation/CardEditor';
+import { EmailInvites } from './invitation/EmailInvites';
+import './invitation/invitation.css';
+import { PaletteCards } from './invitation/PaletteCards';
+import { useInvitation } from './invitation/useInvitation';
+
+const TONES = ['Warm', 'Playful', 'Formal', 'Short and bold'];
 
 export function InvitationTab({
   view,
   onChange,
+  onCopy,
 }: {
   view: OrganizerEventView;
   onChange: (v: OrganizerEventView) => void;
+  onCopy: (url: string) => void;
 }) {
   const toast = useToast();
-  const details = view.event.published ?? view.event.draft!;
-  const [form, setForm] = useState<Invitation>(details.invitation);
-  const [tone, setTone] = useState('');
-  const [busy, setBusy] = useState<'ai' | 'save' | 'send' | 'png' | null>(null);
-  const [emails, setEmails] = useState('');
-  const svgRef = useRef<SVGSVGElement>(null);
-  const live = view.event.status === 'published';
-  const eventUrl = absolute(eventPath(view.event.slug, view.event.orgSlug));
+  const { event } = view;
+  const details = event.published ?? event.draft!;
+  const { invitation, status, change, flush } = useInvitation(event.id, details.invitation, onChange);
+  const [writing, setWriting] = useState<string | null>(null);
+  const [ownTone, setOwnTone] = useState('');
+  const [beforeRewrite, setBeforeRewrite] = useState<Invitation | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const card = useRef<SVGSVGElement>(null);
+  const live = event.status === 'published';
+  const eventUrl = absolute(eventPath(event.slug, event.orgSlug));
   const inviteUrl = `${eventUrl}/invite`;
 
-  useEffect(() => setForm(details.invitation), [details.invitation]);
-  const dirty = JSON.stringify(form) !== JSON.stringify(details.invitation);
+  function edit(next: Invitation) {
+    setBeforeRewrite(null);
+    change(next);
+  }
 
-  async function run<T>(kind: NonNullable<typeof busy>, fn: () => Promise<T>, done?: (result: T) => void) {
-    setBusy(kind);
+  async function rewrite(tone: string) {
+    setWriting(tone);
     try {
-      const result = await fn();
-      done?.(result);
+      if (!(await flush())) throw new Error('Your last change could not be saved. Try again.');
+      onChange(await api.generateInvitation(event.id, tone, invitation.palette));
+      setBeforeRewrite(invitation);
+      setOwnTone('');
     } catch (err) {
       toast((err as Error).message, 'error');
     } finally {
-      setBusy(null);
+      setWriting(null);
     }
   }
 
-  const emailList = emails
-    .split(/[\s,;]+/)
-    .map((e) => e.trim())
-    .filter(Boolean);
+  async function download() {
+    setDownloading(true);
+    try {
+      await downloadPng(card.current!, `${event.slug}-invitation.png`);
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
-    <div className="grid gap-8 p-5 xl:grid-cols-[minmax(0,460px)_1fr] sm:p-8">
-      <div>
-        <InvitationCard
-          ref={svgRef}
-          details={{ ...details, invitation: form }}
-          url={eventUrl}
-          className="w-full rounded-2xl shadow-xl"
-        />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            busy={busy === 'png'}
-            icon={<Download className="size-4" />}
-            onClick={() => void run('png', () => downloadPng(svgRef.current!, `${view.event.slug}-invitation.png`))}
-          >
-            Download PNG
-          </Button>
+    <div className="invite-editor">
+      <div className="invite-stage">
+        <div className="studio-strip">
           {live ? (
-            <a
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-              href={inviteUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalLink className="size-4" /> Shareable invitation page
-            </a>
-          ) : (
-            <p className="text-xs text-slate-500">
-              This invitation link is reserved but not live until you publish the event.
+            <p className="min-w-0 flex-1 truncate text-[#32142f]/75" title={inviteUrl}>
+              <span className="max-sm:hidden">Invitation link: </span>
+              <strong className="text-[#32142f]">{inviteUrl.replace(/^https?:\/\//, '')}</strong>
             </p>
+          ) : (
+            <p className="min-w-0 flex-1 truncate text-[#32142f]/75">The invitation link works once you publish the page.</p>
           )}
+          <div className="invite-actions">
+            {live && (
+              <>
+                <button type="button" onClick={() => onCopy(inviteUrl)} aria-label="Copy invitation link" title="Copy link">
+                  <Copy /> <span>Copy link</span>
+                </button>
+                <a href={inviteUrl} target="_blank" rel="noreferrer" aria-label="Open invitation page" title="Open">
+                  <ExternalLink /> <span>Open</span>
+                </a>
+              </>
+            )}
+            <button type="button" onClick={() => void download()} disabled={downloading} aria-label="Save card as image" title="Save image">
+              {downloading ? <Loader2 className="animate-spin" /> : <Download />} <span>Save image</span>
+            </button>
+          </div>
+        </div>
+        <div className="invite-canvas">
+          <CardEditor ref={card} details={details} invitation={invitation} url={eventUrl} onChange={edit} />
         </div>
       </div>
 
-      <div className="space-y-8">
-        <section className="card space-y-4 p-5">
-          <h2 className="font-semibold">Card text</h2>
-          <div>
-            <label className="label" htmlFor="inv-headline">
-              Headline
-            </label>
-            <input
-              id="inv-headline"
-              className="input"
-              maxLength={120}
-              value={form.headline}
-              onChange={(e) => setForm({ ...form, headline: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="inv-message">
-              Message
-            </label>
-            <textarea
-              id="inv-message"
-              className="input min-h-20"
-              maxLength={600}
-              value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
-            />
-          </div>
-          <div>
-            <p className="label">Palette</p>
-            <PalettePicker value={form.palette} onChange={(palette) => setForm({ ...form, palette })} />
-          </div>
-          <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-4">
-            <div className="min-w-48 flex-1">
-              <label className="label" htmlFor="inv-tone">
-                Rewrite with AI · tone (optional)
-              </label>
-              <input
-                id="inv-tone"
-                className="input"
-                placeholder="e.g. playful, formal, cozy"
-                value={tone}
-                onChange={(e) => setTone(e.target.value)}
-              />
-            </div>
-            <Button
-              variant="secondary"
-              busy={busy === 'ai'}
-              icon={<Sparkles className="size-4" />}
-              onClick={() => void run('ai', () => api.generateInvitation(view.event.id, tone || undefined), onChange)}
-            >
-              Rewrite
-            </Button>
-            <Button
-              disabled={!dirty}
-              busy={busy === 'save'}
-              onClick={() =>
-                void run(
-                  'save',
-                  () => api.saveInvitation(view.event.id, form),
-                  (v) => {
-                    onChange(v);
-                    toast('Invitation saved', 'success');
-                  },
-                )
-              }
-            >
-              Save card
-            </Button>
-          </div>
-          <p className="text-xs text-slate-500">
-            The card isn’t part of the event details, so editing it never sends an update to guests.
-          </p>
+      <div className="invite-panel">
+        <header>
+          <h2>E-invitation</h2>
+          <SaveNote status={status} onRetry={() => void flush()} />
+        </header>
+        <p className="invite-hint">Click the headline or message on the card to change it.</p>
+
+        <section>
+          <h3>Look</h3>
+          <PaletteCards value={invitation.palette} onChange={(palette: Palette) => edit({ ...invitation, palette })} />
         </section>
 
-        <section className="card space-y-3 p-5">
-          <h2 className="font-semibold">Send by email</h2>
-          {!live ? (
-            <p className="text-sm text-slate-500">Publish the page first, then send invitations from here.</p>
-          ) : (
-            <>
-              <label className="label" htmlFor="inv-emails">
-                Email addresses (comma or new line separated, up to 50)
-              </label>
-              <textarea
-                id="inv-emails"
-                className="input min-h-20"
-                placeholder="friend@example.com, team@example.com"
-                value={emails}
-                onChange={(e) => setEmails(e.target.value)}
+        <section>
+          <h3>
+            <Sparkles aria-hidden /> Rewrite with AI
+          </h3>
+          <div className="invite-tones">
+            {TONES.map((tone) => (
+              <button key={tone} type="button" disabled={!!writing} onClick={() => void rewrite(tone)}>
+                {writing === tone && <Loader2 className="animate-spin" />}
+                {tone}
+              </button>
+            ))}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (ownTone.trim()) void rewrite(ownTone.trim());
+              }}
+            >
+              <input
+                aria-label="Your own tone"
+                placeholder="Your own tone, then Enter"
+                maxLength={200}
+                disabled={!!writing}
+                value={ownTone}
+                onChange={(e) => setOwnTone(e.target.value)}
               />
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-slate-500">
-                  {emailList.length} address{emailList.length === 1 ? '' : 'es'} · sent with Amazon SES
-                </p>
-                <Button
-                  variant="cue"
-                  icon={<Send className="size-4" />}
-                  disabled={!emailList.length || emailList.length > 50 || dirty}
-                  busy={busy === 'send'}
-                  onClick={() =>
-                    void run(
-                      'send',
-                      () => api.sendInvitations(view.event.id, emailList),
-                      (r) => {
-                        toast(`Sending ${r.queued} invitation${r.queued === 1 ? '' : 's'}`, 'success');
-                        setEmails('');
-                      },
-                    )
-                  }
-                >
-                  Send invitations
-                </Button>
-              </div>
-              {dirty && <p className="text-xs text-cue-700">Save the card first so guests get this version.</p>}
-            </>
+            </form>
+          </div>
+          {beforeRewrite && !writing && (
+            <button type="button" className="invite-undo" onClick={() => edit(beforeRewrite)}>
+              <Undo2 aria-hidden /> Put my wording back
+            </button>
+          )}
+        </section>
+
+        <section>
+          <h3>Send by email</h3>
+          {live ? (
+            <EmailInvites eventId={event.id} beforeSend={flush} />
+          ) : (
+            <p className="invite-locked">
+              <Lock aria-hidden /> Publish the page first, so the link in the email works.
+            </p>
           )}
         </section>
       </div>
     </div>
+  );
+}
+
+function SaveNote({ status, onRetry }: { status: 'saved' | 'saving' | 'error'; onRetry: () => void }) {
+  if (status === 'error')
+    return (
+      <button type="button" className="invite-status is-error" onClick={onRetry}>
+        <AlertTriangle aria-hidden /> Not saved. Try again
+      </button>
+    );
+  return (
+    <span className="invite-status" role="status">
+      {status === 'saving' ? (
+        <>
+          <Loader2 className="animate-spin" aria-hidden /> Saving
+        </>
+      ) : (
+        <>
+          <Check aria-hidden /> Saved
+        </>
+      )}
+    </span>
   );
 }

@@ -22,7 +22,7 @@ export function UpdatesTab({ eventId }: { eventId: string }) {
     );
   }
   return (
-    <div className="space-y-6 p-5 sm:p-8">
+    <div className="studio-page space-y-6">
       {data.map((u) => (
         <UpdateCard key={u.version} update={u} now={now} />
       ))}

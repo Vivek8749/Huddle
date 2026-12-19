@@ -47,7 +47,7 @@ export function SitePage(props: SitePageProps) {
   const Hero = HEROES[site.theme];
 
   return (
-    <div className={cx('min-h-screen overflow-x-clip', style.page)} style={vars} data-theme={site.theme}>
+    <div className={cx('min-h-[calc(var(--site-vh,1vh)*100)] overflow-x-clip', style.page)} style={vars} data-theme={site.theme}>
       {top}
       {site.theme === 'summit' && <StickyBar details={details} registerHref={props.registerHref} />}
       <Hero {...props} hero={hero} extra={blocks.flatMap((b) => (b.type === 'media' ? [byId.get(b.mediaId)!] : []))} />
@@ -246,7 +246,13 @@ function StickyBar({ details, registerHref }: { details: EventDetails; registerH
 
 function NightHero({ details, hero, liveLabel, registerHref }: HeroProps) {
   return (
-    <header className="relative flex min-h-[70vh] items-end overflow-hidden bg-slate-950 text-white">
+    <header
+      className={cx(
+        'relative flex items-end overflow-hidden bg-slate-950 text-white',
+        // Without a photo there is nothing to show above the title, so don't leave a tall gap.
+        hero && 'min-h-[calc(var(--site-vh,1vh)*70)]',
+      )}
+    >
       {hero ? (
         <MediaView m={hero} background className="absolute inset-0 size-full opacity-70" />
       ) : (
@@ -391,61 +397,67 @@ function PromptCard({ theme, label, text, index }: { theme: Theme; label: string
 // ── Theme picker thumbnail ──────────────────────────────────────────────────
 
 export function ThemeThumb({ theme, accent }: { theme: Theme; accent: string }) {
-  const bar = (w: string, c: string) => <div className="h-1.5 rounded-full" style={{ width: w, background: c }} />;
-  const s = { '--accent': accent } as CSSProperties;
+  const ink = inkOn(accent);
+  const line = (className: string, style?: CSSProperties) => <div className={className} style={style} aria-hidden />;
   const inner: Record<Theme, ReactNode> = {
     classic: (
-      <div className="flex h-full flex-col gap-1 bg-gradient-to-br from-[#0f2a4a] to-[#1f5c8f] p-2">
-        {bar('40%', accent)}
-        {bar('75%', '#fff')}
-        <div className="mt-auto grid grid-cols-2 gap-1">
-          <div className="h-4 rounded bg-white/90" />
-          <div className="h-4 rounded bg-white/90" />
+      <div className="relative h-full overflow-hidden bg-[#102b4d] text-white" aria-hidden>
+        <img src="/landing/sunset.webp" alt="" aria-hidden className="absolute inset-y-0 right-0 h-full w-[44%] object-cover opacity-90" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#102b4d] via-[#102b4d]/90 to-transparent" aria-hidden />
+        <div className="relative flex h-full w-[68%] flex-col justify-center gap-1.5 px-2.5">
+          {line("h-px w-7", { background: accent })}
+          <div className="font-serif text-[11px] leading-none tracking-tight">An evening<br />to remember</div>
+          {line("h-px w-10 bg-white/50")}
+          <div className="text-[5px] tracking-[0.2em] text-white/70 uppercase">Saturday · 7 PM</div>
         </div>
       </div>
     ),
     poster: (
-      <div className="flex h-full gap-1 p-2" style={{ background: accent }}>
-        <div className="flex flex-1 flex-col gap-1">
-          <div className="h-3 w-full bg-slate-950" />
-          <div className="h-3 w-4/5 bg-slate-950" />
+      <div className="relative h-full overflow-hidden p-2" style={{ background: accent, color: ink }} aria-hidden>
+        <img src="/landing/disco.webp" alt="" aria-hidden className="absolute right-1 bottom-0 h-[92%] w-[38%] rotate-3 object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[var(--thumb-accent)] via-[var(--thumb-accent)]/90 to-transparent" aria-hidden />
+        <div className="relative flex h-full w-[68%] flex-col justify-center">
+          <div className="mb-1 w-fit bg-slate-950 px-1 py-0.5 text-[5px] font-black tracking-[0.16em] text-white uppercase">Live event</div>
+          <div className="text-[15px] leading-[0.78] font-black tracking-[-0.06em] uppercase">Make<br />some<br />noise</div>
         </div>
-        <div className="h-10 w-8 rotate-6 border-2 border-white bg-slate-300" />
       </div>
     ),
     summit: (
-      <div className="flex h-full flex-col gap-1 bg-white p-2">
-        <div className="h-1.5 w-full bg-slate-100" />
-        <div className="flex gap-1">
-          <div className="flex-1 space-y-1">
-            {bar('60%', '#0f172a')}
-            <div className="h-2 w-6 rounded-sm" style={{ background: accent }} />
-          </div>
-          <div className="h-7 w-9 rounded bg-slate-200" />
-        </div>
-        <div className="mt-auto flex gap-1">
-          {['#2563eb', '#db2777', '#059669'].map((c) => (
-            <div key={c} className="h-2 flex-1 rounded-sm" style={{ background: c }} />
-          ))}
+      <div className="relative h-full overflow-hidden bg-white text-slate-950" aria-hidden>
+        <img src="/landing/summit.webp" alt="" aria-hidden className="absolute right-0 bottom-0 h-[82%] w-[39%] object-cover" />
+        <div className="relative flex h-full w-[67%] flex-col justify-center px-2.5">
+          <div className="mb-1 text-[5px] font-semibold tracking-[0.18em] text-slate-500 uppercase">Huddle presents</div>
+          <div className="text-[12px] leading-[0.9] font-semibold tracking-tight">Designing<br />what’s next</div>
+          {line("mt-1.5 h-0.5 w-6 rounded-full", { background: accent })}
+          <div className="mt-1 text-[5px] text-slate-500">May 24 · Conference Hall</div>
         </div>
       </div>
     ),
     night: (
-      <div className="flex h-full flex-col justify-end gap-1 bg-slate-950 p-2" style={{ backgroundImage: `radial-gradient(circle at 70% 20%, ${accent}88, transparent 60%)` }}>
-        <div className="h-3 w-3/4 rounded-sm bg-white" style={{ boxShadow: `0 0 10px ${accent}` }} />
-        {bar('35%', accent)}
+      <div className="relative h-full overflow-hidden bg-[#071329] text-white" aria-hidden>
+        <img src="/landing/night.webp" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-80" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#071329] via-[#071329]/30 to-transparent" aria-hidden />
+        <div className="relative flex h-full flex-col justify-end p-2.5">
+          <div className="text-[5px] font-bold tracking-[0.22em] text-white/65 uppercase">One night only</div>
+          <div className="text-[14px] leading-[0.82] font-black tracking-tight uppercase" style={{ textShadow: `0 0 9px ${accent}` }}>After<br />dark</div>
+          {line("mt-1 h-0.5 w-7", { background: accent })}
+        </div>
       </div>
     ),
     editorial: (
-      <div className="flex h-full flex-col items-center gap-1 bg-[#faf7f2] p-2">
-        <div className="h-2.5 w-2/3 rounded-sm bg-stone-800" />
-        <div className="h-px w-6" style={{ background: accent }} />
-        <div className="mt-auto h-5 w-full bg-stone-300" />
+      <div className="relative h-full overflow-hidden bg-[#faf7f2] text-stone-900" aria-hidden>
+        <img src="/landing/editorial.webp" alt="" aria-hidden className="absolute right-0 bottom-0 h-full w-[38%] object-cover" />
+        <div className="relative flex h-full w-[68%] flex-col justify-center px-2.5">
+          <div className="text-[5px] tracking-[0.24em] text-stone-500 uppercase">An invitation</div>
+          <div className="font-display text-[15px] leading-[0.86] italic">A beautiful<br />gathering</div>
+          {line("mt-1.5 h-px w-8", { background: accent })}
+          <div className="mt-1 text-[5px] text-stone-500">June 08 · 2025</div>
+        </div>
       </div>
     ),
   };
   return (
-    <div className="h-16 overflow-hidden rounded-lg ring-1 ring-slate-200" style={s} aria-hidden>
+    <div className="h-16 w-full min-w-0 overflow-hidden rounded-lg ring-1 ring-slate-200" style={{ '--thumb-accent': accent } as CSSProperties} aria-hidden>
       {inner[theme]}
     </div>
   );

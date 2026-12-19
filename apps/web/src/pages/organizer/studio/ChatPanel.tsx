@@ -1,31 +1,73 @@
 import type { AssistResponse, ChatMessage } from '@huddle/contracts';
-import { AlertTriangle, Bot, Check, HelpCircle, Send } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { Button, cx } from '../../../components/ui';
+import {
+  Accessibility,
+  ArrowUp,
+  CalendarClock,
+  Check,
+  CircleAlert,
+  CircleHelp,
+  DoorClosed,
+  MapPin,
+  MessageSquareHeart,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cx } from '../../../components/ui';
 import { api } from '../../../lib/api';
+import './assistant.css';
 
-const SUGGESTIONS_LIVE = ['Move the start time 30 minutes later.', 'Add a note about parking and accessibility.'];
-const SUGGESTIONS_DRAFT = ['Add a welcome note for guests.', 'Close registration at noon on the day.'];
+interface Idea {
+  icon: ReactNode;
+  title: string;
+  prompt: string;
+}
+
+const LIVE_IDEAS: Idea[] = [
+  { icon: <MapPin />, title: 'Move it indoors', prompt: 'Move the performance indoors.' },
+  { icon: <CalendarClock />, title: 'Shift the time', prompt: 'Move the start time 30 minutes later.' },
+  { icon: <Accessibility />, title: 'Access & parking', prompt: 'Add a note about parking and accessibility.' },
+  { icon: <DoorClosed />, title: 'Close registration', prompt: 'Close registration at noon on the day.' },
+];
+const DRAFT_IDEAS: Idea[] = [
+  { icon: <MessageSquareHeart />, title: 'Welcome guests', prompt: 'Add a welcome note for guests.' },
+  { icon: <CalendarClock />, title: 'Add to the schedule', prompt: 'Add a hot chocolate stall at 5 PM.' },
+  { icon: <Accessibility />, title: 'Access & parking', prompt: 'Add a note about parking and accessibility.' },
+  { icon: <DoorClosed />, title: 'Set a cut-off', prompt: 'Close registration at noon on the day.' },
+];
 
 export function ChatPanel({
   eventId,
   messages,
   isPublished,
   onResponse,
+  onClose,
 }: {
   eventId: string;
   messages: ChatMessage[];
   isPublished: boolean;
   onResponse: (res: AssistResponse) => void;
+  onClose: () => void;
 }) {
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const ideas = isPublished ? LIVE_IDEAS : DRAFT_IDEAS;
+  const empty = messages.length === 0 && !pending;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: 'smooth' });
   }, [messages.length, pending]);
+
+  // Grow with the message; the stylesheet caps the height.
+  useLayoutEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${box.scrollHeight}px`;
+  }, [text]);
 
   async function send(message: string) {
     if (!message.trim() || pending) return;
@@ -46,125 +88,126 @@ export function ChatPanel({
     e.preventDefault();
     void send(text);
   };
+  // An idea fills the box rather than sending, so it can be edited first.
+  const pick = (prompt: string) => {
+    setText(prompt);
+    input.current?.focus();
+  };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3">
-        <Bot className="size-5 text-cue-600" />
-        <div>
-          <p className="text-sm font-semibold">Assistant</p>
-          <p className="text-xs text-slate-500">Describe a change. Nothing goes live until you publish.</p>
-        </div>
-      </div>
+    <div className="assistant">
+      <header className="assistant-head">
+        <span className="assistant-mark">
+          <Sparkles />
+        </span>
+        <h2>Assistant</h2>
+        <span className="assistant-note">Edits the draft only</span>
+        <button type="button" onClick={onClose} aria-label="Close assistant" title="Close assistant">
+          <X />
+        </button>
+      </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4" aria-live="polite">
+      <div ref={thread} className="assistant-thread" aria-live="polite">
+        {empty && (
+          <div className="assistant-empty">
+            <p className="assistant-hello">What’s changing?</p>
+            <p>Say it in your own words. You check the result before guests see anything.</p>
+            <div className="assistant-ideas">
+              {ideas.map((idea) => (
+                <button key={idea.title} type="button" onClick={() => pick(idea.prompt)}>
+                  {idea.icon}
+                  <strong>{idea.title}</strong>
+                  <span>{idea.prompt}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {messages.map((m) => (
-          <Bubble key={m.id} message={m} />
+          <Message key={m.id} message={m} />
         ))}
         {pending && (
           <>
-            <Bubble message={{ id: 'pending', eventId, role: 'user', text: pending, createdAt: '' }} />
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <span className="flex gap-1">
-                <span className="size-1.5 animate-bounce rounded-full bg-slate-400" />
-                <span className="size-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:120ms]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:240ms]" />
-              </span>
+            <Message message={{ id: 'pending', eventId, role: 'user', text: pending, createdAt: '' }} />
+            <p className="assistant-typing">
+              <i />
+              <i />
+              <i />
               Updating the draft…
-            </div>
+            </p>
           </>
         )}
-        <div ref={endRef} />
       </div>
 
-      <form onSubmit={submit} className="border-t border-slate-200 p-4">
-        {!pending && messages.length < 6 && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {(isPublished ? SUGGESTIONS_LIVE : SUGGESTIONS_DRAFT).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setText(s)}
-                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-xs text-slate-600 hover:border-cue-400 hover:bg-cue-50"
-              >
-                {s}
+      <form onSubmit={submit} className="assistant-composer">
+        {!empty && !pending && !text && (
+          <div className="assistant-chips">
+            {ideas.map((idea) => (
+              <button key={idea.title} type="button" onClick={() => pick(idea.prompt)}>
+                {idea.title}
               </button>
             ))}
           </div>
         )}
-        {error && <p className="mb-2 text-sm text-rose-700">{error}</p>}
-        <div className="flex items-end gap-2">
+        {error && (
+          <p className="assistant-error" role="alert">
+            <CircleAlert /> {error}
+          </p>
+        )}
+        <div className="assistant-box">
           <label htmlFor="chat-input" className="sr-only">
             Message the assistant
           </label>
           <textarea
+            ref={input}
             id="chat-input"
-            rows={2}
-            className="input resize-none"
-            placeholder={
-              isPublished ? 'e.g. Move the 7 PM performance indoors…' : 'e.g. Add a hot chocolate stall at 5 PM…'
-            }
+            rows={1}
+            placeholder="Describe a change…"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void send(text);
               }
             }}
             disabled={!!pending}
           />
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!text.trim() || !!pending}
-            aria-label="Send"
-            icon={<Send className="size-4" />}
-          />
+          <button type="submit" disabled={!text.trim() || !!pending} aria-label="Send" title="Send">
+            <ArrowUp />
+          </button>
         </div>
       </form>
     </div>
   );
 }
 
-function Bubble({ message: m }: { message: ChatMessage }) {
-  const mine = m.role === 'user';
+function Message({ message: m }: { message: ChatMessage }) {
+  if (m.role === 'user') return <p className="assistant-mine">{m.text}</p>;
   return (
-    <div className={cx('flex', mine ? 'justify-end' : 'justify-start')}>
-      <div
-        className={cx(
-          'max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
-          mine
-            ? 'rounded-br-md bg-slate-900 text-white'
-            : m.error
-              ? 'rounded-bl-md bg-rose-50 text-rose-900 ring-1 ring-rose-200'
-              : 'rounded-bl-md bg-slate-100 text-slate-800',
-        )}
-      >
-        {m.error && <AlertTriangle className="mr-1 mb-0.5 inline size-4" />}
-        <p className="whitespace-pre-wrap">{m.text}</p>
-        {!!m.changeSummary?.length && (
-          <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
-            {m.changeSummary.map((c, i) => (
-              <li key={i} className="flex gap-1.5">
-                <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-600" /> {c}
-              </li>
-            ))}
-          </ul>
-        )}
-        {!!m.followUps?.length && (
-          <div className="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-600">
-            <p className="mb-1 font-semibold text-slate-700">Still missing:</p>
-            <ul className="space-y-1">
-              {m.followUps.map((q) => (
-                <li key={q} className="flex gap-1.5">
-                  <HelpCircle className="mt-0.5 size-3.5 shrink-0 text-cue-600" /> {q}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+    <div className={cx('assistant-reply', m.error && 'is-error')}>
+      <p>
+        {m.error && <CircleAlert />}
+        {m.text}
+      </p>
+      {!!m.changeSummary?.length && (
+        <ul className="assistant-changes" aria-label="Changed in the draft">
+          {m.changeSummary.map((change, i) => (
+            <li key={i}>
+              <Check /> {change}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!!m.followUps?.length && (
+        <ul className="assistant-questions" aria-label="Still to answer">
+          {m.followUps.map((question) => (
+            <li key={question}>
+              <CircleHelp /> {question}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export function GuestsTab({ eventId }: { eventId: string }) {
   for (const r of regs) for (const n of r.needs) needs.set(n, (needs.get(n) ?? 0) + 1);
 
   return (
-    <div className="space-y-6 p-5 sm:p-8">
+    <div className="studio-page space-y-6">
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Registrations" value={regs.length} />
         <Stat label="Guests incl. party" value={guests} />

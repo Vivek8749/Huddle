@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -126,9 +127,10 @@ class StubLLM:
 
     def _invitation(self, context: dict) -> InvitationResult:
         event: EventDetails = context["event"]
+        day = date.fromisoformat(event.starts_at[:10])
         return InvitationResult(
-            headline=f"You're invited: {event.title}"[:60],
-            message=f"{event.tagline} Join us on {event.starts_at[:10]} — save your spot with the link below.",
+            headline=event.title[:60],
+            message=f"{event.tagline} Join us on {day:%A} {day.day} {day:%B} and bring a friend.".strip(),
             palette=event.invitation.palette,
         )
 

@@ -60,7 +60,7 @@ export class EventsService {
     const venueId = input.venue ? 'venue' : undefined;
     const details = EventDetailsSchema.parse({
       title: input.title, tagline: '', description: input.description ?? '', startsAt: input.startsAt, endsAt: input.endsAt, timezone: input.timezone,
-      hostName: '', contactEmail: null, locations: venueId ? [{ id: venueId, name: input.venue, address: '', entrance: '', accessibility: [], indoor: false }] : [],
+      hostName: '', contactEmail: null, locations: venueId ? [{ id: venueId, name: input.venue, address: '', entrance: '', accessibility: [], indoor: input.indoor ?? false }] : [],
       sessions: [], registration: { enabled: true, capacity: null, deadline: null }, guestNotes: [],
       invitation: { palette: 'ember', headline: input.title.slice(0, 120), message: 'You’re invited! Join us and RSVP below.' },
     });

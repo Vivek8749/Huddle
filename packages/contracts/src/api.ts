@@ -251,6 +251,8 @@ export const CreateEventInput = z.object({
       }
     }),
   venue: z.string().trim().max(200).optional(),
+  /** Whether the venue is indoors; guests see it as a label on the place. */
+  indoor: z.boolean().optional(),
   description: z.string().trim().max(4000).optional(),
   scope: CreateEventScopeSchema.optional(),
 }).refine((v) => Date.parse(`${v.endsAt}:00Z`) > Date.parse(`${v.startsAt}:00Z`), {
