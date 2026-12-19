@@ -1,6 +1,6 @@
 # Huddle: one link guests can trust, even when plans change
 
-**Team:** chmod 777 · **Event:** Winter Hacks (WeMakeDevs × AWS) · **Repo:** <add link> · **Video:** <add link>
+**Team:** chmod 777 · **Event:** Winter Hacks (WeMakeDevs × AWS) · **Repo:** <https://github.com/Vivek8749/Huddle> · **Video:** <add link>
 
 ## The problem
 
@@ -64,6 +64,7 @@ This covers both problem statements: one place to create, publish and update an 
 ## AI tools used
 
 - **Claude Code (Anthropic, Claude Opus 5.5).** Used for scaffolding, implementation, tests, infrastructure-as-code and documentation, under the team's direction and review.
+- **Codex (OpenAI).** Used for implementation and tests, including the guest questions inbox, draft change history and optional local AI, under the same direction and review.
 - **Amazon Bedrock (Amazon Nova 2 Lite).** The AI inside the product.
 
 ## What we reused
