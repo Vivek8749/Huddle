@@ -112,7 +112,11 @@
   color: var(--ha-poppy);
   font-style: normal;
 }
+.huddle-auth h1.ha-title-step {
+  font-size: clamp(2.9rem, 9vw, 4rem);
+}
 .huddle-auth .ha-subtitle {
+  overflow-wrap: anywhere;
   margin: 0 0 1.6rem;
   color: #61465c;
   font-size: 0.94rem;
@@ -205,6 +209,43 @@
   color: #a52d23;
   font-size: 0.82rem;
   line-height: 1.4;
+}
+.huddle-auth .ha-notice {
+  margin: 0.35rem 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.6rem;
+  background: #f6db7859;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.huddle-auth form input.ha-code {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.4em;
+}
+.huddle-auth .ha-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
+}
+.huddle-auth .ha-links:not(:empty) {
+  margin-top: 0.6rem;
+}
+.huddle-auth .ha-links button {
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ha-plum);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--ha-poppy);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
 }
 .huddle-auth .ha-submit {
   display: flex;

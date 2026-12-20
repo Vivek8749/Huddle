@@ -1,25 +1,25 @@
 /**
- * Organizer sign-in with Amazon Cognito (hosted UI, authorization code + PKCE),
- * no SDK needed. Local development uses same-origin cookie sessions.
+ * Organizer sign-in on our own page. Deployed on AWS it uses Amazon Cognito
+ * (see ./cognito); local development uses same-origin cookie sessions.
  */
-import type { ClientConfig } from '@huddle/contracts';
 import { loadConfig } from './config';
-
-interface Tokens {
-  idToken: string;
-  refreshToken: string | null;
-  expiresAt: number;
-}
+import {
+  AuthError,
+  confirmNewPassword,
+  confirmSignUp,
+  passwordSignIn,
+  refreshSession,
+  resendConfirmationCode,
+  revokeSession,
+  sendResetCode,
+  signUp,
+  type Tokens,
+} from './cognito';
 
 const TOKENS_KEY = 'huddle.tokens';
-const PKCE_KEY = 'huddle.pkce';
 const LEGACY_TOKENS_KEY = 'oncue.tokens';
-const LEGACY_PKCE_KEY = 'oncue.pkce';
 type DevUser = { id: string; email: string };
 let devUser: DevUser | null = null;
-let callbackFlight: Promise<string> | null = null;
-
-const redirectUri = () => `${window.location.origin}/auth/callback`;
 
 function readTokens(): Tokens | null {
   try {
@@ -34,83 +34,23 @@ function readTokens(): Tokens | null {
   }
 }
 
-function base64url(bytes: ArrayBuffer | Uint8Array): string {
-  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  return btoa(String.fromCharCode(...arr))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+function clearTokens(): void {
+  localStorage.removeItem(TOKENS_KEY);
+  localStorage.removeItem(LEGACY_TOKENS_KEY);
 }
 
-function cognito(config: ClientConfig) {
-  if (!config.cognito) throw new Error('Cognito is not configured');
-  return config.cognito;
-}
+const usesCookies = async () => (await loadConfig()).authMode === 'dev';
 
 export type AuthMode = 'login' | 'register';
 
 /** Opens sign-in, or account creation for people who are starting out. */
 export async function signIn(returnTo = '/app', mode: AuthMode = 'login'): Promise<void> {
-  const config = await loadConfig();
-  if (config.authMode === 'dev') {
-    const target = safeReturnTo(returnTo);
-    if (await isSignedIn()) window.location.assign(target);
-    else window.location.assign(`/auth/login?${new URLSearchParams({ ...(mode === 'register' && { mode }), returnTo: target })}`);
-    return;
-  }
-  if (mode === 'register' && (await isSignedIn())) {
-    window.location.assign(safeReturnTo(returnTo));
-    return;
-  }
-  const { domain, clientId } = cognito(config);
-  const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
-  const challenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  const state = base64url(crypto.getRandomValues(new Uint8Array(16)));
-  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, returnTo }));
-  const params = new URLSearchParams({
-    response_type: 'code',
-    client_id: clientId,
-    redirect_uri: redirectUri(),
-    scope: 'openid email profile',
-    code_challenge_method: 'S256',
-    code_challenge: challenge,
-    state,
-  });
-  // Cognito's sign-up page takes the same parameters as its authorize endpoint.
-  window.location.assign(`https://${domain}/${mode === 'register' ? 'signup' : 'oauth2/authorize'}?${params}`);
-}
-
-/** Handles /auth/callback. Returns where to go next. */
-export async function completeSignIn(search: string): Promise<string> {
-  if (callbackFlight) return callbackFlight;
-  callbackFlight = completeCognitoSignIn(search).finally(() => {
-    callbackFlight = null;
-  });
-  return callbackFlight;
-}
-
-async function completeCognitoSignIn(search: string): Promise<string> {
-  const config = await loadConfig();
-  const { domain, clientId } = cognito(config);
-  const params = new URLSearchParams(search);
-  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? sessionStorage.getItem(LEGACY_PKCE_KEY) ?? 'null') as {
-    verifier: string;
-    state: string;
-    returnTo: string;
-  } | null;
-  sessionStorage.removeItem(PKCE_KEY);
-  sessionStorage.removeItem(LEGACY_PKCE_KEY);
-  if (!saved || params.get('state') !== saved.state || !params.get('code'))
-    throw new Error('Sign-in expired. Please try again.');
-  const tokens = await tokenRequest(domain, {
-    grant_type: 'authorization_code',
-    client_id: clientId,
-    code: params.get('code')!,
-    redirect_uri: redirectUri(),
-    code_verifier: saved.verifier,
-  });
-  localStorage.setItem(TOKENS_KEY, JSON.stringify(tokens));
-  return safeReturnTo(saved.returnTo);
+  const target = safeReturnTo(returnTo);
+  if (await isSignedIn()) window.location.assign(target);
+  else
+    window.location.assign(
+      `/auth/login?${new URLSearchParams({ ...(mode === 'register' && { mode }), returnTo: target })}`,
+    );
 }
 
 function safeReturnTo(path: string | null | undefined): string {
@@ -154,15 +94,47 @@ async function devAuth(path: string, email?: string, password?: string): Promise
   return devUser;
 }
 
-export async function register(email: string, password: string): Promise<DevUser> {
-  if ((await loadConfig()).authMode !== 'dev') throw new Error('Account creation is not available here.');
-  return devAuth('register', email, password);
+/** Creates an account. `confirm` means a code was emailed and confirmEmail() comes next. */
+export async function register(email: string, password: string): Promise<'done' | 'confirm'> {
+  if (await usesCookies()) {
+    await devAuth('register', email, password);
+    return 'done';
+  }
+  if (!(await signUp(email, password))) return 'confirm';
+  await login(email, password);
+  return 'done';
 }
 
-export async function login(email: string, password: string): Promise<DevUser> {
-  if ((await loadConfig()).authMode !== 'dev') throw new Error('Use the secure sign-in button to continue.');
-  return devAuth('login', email, password);
+/** Signs in. `confirm` means the account still needs its emailed code; a new one is on its way. */
+export async function login(email: string, password: string): Promise<'done' | 'confirm'> {
+  if (await usesCookies()) {
+    await devAuth('login', email, password);
+    return 'done';
+  }
+  try {
+    localStorage.setItem(TOKENS_KEY, JSON.stringify(await passwordSignIn(email, password)));
+    return 'done';
+  } catch (err) {
+    if (!(err instanceof AuthError) || err.code !== 'UserNotConfirmedException') throw err;
+    await resendConfirmationCode(email);
+    return 'confirm';
+  }
 }
+
+export async function confirmEmail(email: string, code: string, password: string): Promise<void> {
+  await confirmSignUp(email, code).catch((err: unknown) => {
+    // Cognito says this when the account is already confirmed, so signing in decides.
+    if (!(err instanceof AuthError) || err.code !== 'NotAuthorizedException') throw err;
+  });
+  await login(email, password);
+}
+
+export async function resetPassword(email: string, code: string, password: string): Promise<void> {
+  await confirmNewPassword(email, code, password);
+  await login(email, password);
+}
+
+export { resendConfirmationCode, sendResetCode };
 
 export function requestedMode(): AuthMode {
   return new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login';
@@ -172,56 +144,29 @@ export function requestedReturnTo(): string {
   return safeReturnTo(new URLSearchParams(window.location.search).get('returnTo'));
 }
 
-async function tokenRequest(
-  domain: string,
-  body: Record<string, string>,
-  refreshToken: string | null = null,
-): Promise<Tokens> {
-  const res = await fetch(`https://${domain}/oauth2/token`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(body),
-  });
-  if (!res.ok) throw new Error('Could not sign in');
-  const data = (await res.json()) as { id_token: string; refresh_token?: string; expires_in: number };
-  return {
-    idToken: data.id_token,
-    refreshToken: data.refresh_token ?? refreshToken,
-    expiresAt: Date.now() + data.expires_in * 1000,
-  };
-}
-
 /** ID token for API calls, refreshed when close to expiry. Null when signed out or in dev mode. */
 export async function getIdToken(): Promise<string | null> {
-  const config = await loadConfig();
-  if (config.authMode === 'dev') return null;
+  if (await usesCookies()) return null;
   const tokens = readTokens();
   if (!tokens) return null;
   if (tokens.expiresAt - Date.now() > 60_000) return tokens.idToken;
   if (!tokens.refreshToken) {
-    localStorage.removeItem(TOKENS_KEY);
-    localStorage.removeItem(LEGACY_TOKENS_KEY);
+    clearTokens();
     return null;
   }
   try {
-    const { domain, clientId } = cognito(config);
-    const fresh = await tokenRequest(
-      domain,
-      { grant_type: 'refresh_token', client_id: clientId, refresh_token: tokens.refreshToken },
-      tokens.refreshToken,
-    );
+    const fresh = await refreshSession(tokens.refreshToken);
     localStorage.setItem(TOKENS_KEY, JSON.stringify(fresh));
     return fresh.idToken;
-  } catch {
-    localStorage.removeItem(TOKENS_KEY);
-    localStorage.removeItem(LEGACY_TOKENS_KEY);
+  } catch (err) {
+    // Only a refusal ends the session; a dropped connection can be tried again.
+    if (err instanceof AuthError && err.code === 'NotAuthorizedException') clearTokens();
     return null;
   }
 }
 
 export async function isSignedIn(): Promise<boolean> {
-  const config = await loadConfig();
-  return config.authMode === 'dev' ? (await devSession()) !== null : (await getIdToken()) !== null;
+  return (await usesCookies()) ? (await devSession()) !== null : (await getIdToken()) !== null;
 }
 
 export function currentEmail(): string | null {
@@ -239,19 +184,13 @@ export function currentEmail(): string | null {
 }
 
 export async function signOut(): Promise<void> {
-  localStorage.removeItem(TOKENS_KEY);
-  localStorage.removeItem(LEGACY_TOKENS_KEY);
-  const config = await loadConfig();
-  if (config.authMode === 'dev') {
+  const refreshToken = readTokens()?.refreshToken;
+  clearTokens();
+  if (await usesCookies()) {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
     devUser = null;
-    window.location.assign('/');
-    return;
+  } else if (refreshToken) {
+    await revokeSession(refreshToken).catch(() => undefined);
   }
-  if (!config.cognito) {
-    window.location.assign('/');
-    return;
-  }
-  const params = new URLSearchParams({ client_id: config.cognito.clientId, logout_uri: `${window.location.origin}/` });
-  window.location.assign(`https://${config.cognito.domain}/logout?${params}`);
+  window.location.assign('/');
 }

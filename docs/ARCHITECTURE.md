@@ -13,7 +13,7 @@
 | Layer | Code | AWS |
 |---|---|---|
 | Web app | `apps/web` (React 19, Vite, Tailwind) | S3 + CloudFront (OAC, SPA rewrite via CloudFront Function) |
-| Organizer sign-in | `apps/web/src/lib/auth.ts` (OAuth code + PKCE, no SDK) | Amazon Cognito user pool + hosted UI; JWT authorizer on API Gateway |
+| Organizer sign-in | `apps/web/src/pages/SignInPage.tsx`, `lib/auth.ts`, `lib/cognito.ts` (our own page, no SDK) | Amazon Cognito user pool, called straight from the browser; JWT authorizer on API Gateway |
 | API | `services/api` (Node.js 22, TypeScript, zod) | API Gateway HTTP API → Lambda |
 | Data | `services/api/src/data` | DynamoDB, single table + one GSI |
 | AI | `services/ai` (Python 3.13, pydantic) | Lambda → Amazon Bedrock (Converse API) |

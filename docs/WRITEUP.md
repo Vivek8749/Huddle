@@ -32,7 +32,7 @@ This covers both problem statements: one place to create, publish and update an 
 | Need | Service |
 |---|---|
 | Static web app worldwide | Amazon S3 + Amazon CloudFront (OAC, CloudFront Function for SPA routes) |
-| Organizer accounts | Amazon Cognito (hosted UI, PKCE) + JWT authorizer |
+| Organizer accounts | Amazon Cognito (our own sign-in page, emailed codes, password reset) + JWT authorizer |
 | API | Amazon API Gateway (HTTP API, throttled) + AWS Lambda (Node.js 22, arm64) |
 | AI | AWS Lambda (Python 3.13) + Amazon Bedrock Converse API, using **Amazon Nova 2 Lite**: drafting events, change notices, invitation copy, and the guest helper assistant |
 | Data | Amazon DynamoDB (on-demand, single table, optimistic locking, atomic counters with TTL) |

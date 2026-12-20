@@ -147,7 +147,7 @@ Resources:
     Properties:
       UserPoolId: !Ref UserPool
       ClientName: web
-      GenerateSecret: false   # browser app: authorization code flow with PKCE
+      GenerateSecret: false   # public browser app; our own sign-in page calls Cognito directly
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, email, profile]
@@ -158,7 +158,7 @@ Resources:
       LogoutURLs:
         - !If [WithCloudFront, !Sub 'https://${Distribution.DomainName}/', !Sub '${HttpApi.ApiEndpoint}/']
         - http://localhost:5173/
-      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
       PreventUserExistenceErrors: ENABLED
       IdTokenValidity: 60
       AccessTokenValidity: 60

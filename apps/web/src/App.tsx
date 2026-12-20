@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Spinner, ToastProvider } from './components/ui';
 import { CrewInbox } from './components/QuestionInbox';
-import { AuthCallback } from './pages/AuthCallback';
 import { SignInPage } from './pages/SignInPage';
 import { AckPage } from './pages/guest/AckPage';
 import { GuestEventPage } from './pages/guest/GuestEventPage';
@@ -33,7 +32,8 @@ export function App() {
               </Suspense>
             }
           />
-          <Route path="/auth/callback" element={<AuthCallback />} />
+          {/* Where the Cognito page used to send people back. */}
+          <Route path="/auth/callback" element={<Navigate to="/auth/login" replace />} />
           <Route path="/auth/login" element={<SignInPage />} />
           <Route path="/app" element={<OrganizerLayout />}>
             <Route index element={<OrgHome />} />
