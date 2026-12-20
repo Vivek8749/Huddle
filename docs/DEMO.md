@@ -10,7 +10,7 @@ The rules require the video to show AWS being used. Record against the deployed 
 - [ ] Sign up an organizer account through the site. The confirmation code arrives by email.
 - [ ] Open these windows: the organizer studio, a phone-sized guest window, the guest inbox, and the AWS console with tabs for CloudFormation outputs, DynamoDB items, Lambda/CloudWatch logs and the SES sending stats.
 - [ ] Put 3–4 real festival photos and one short clip (under 90 s) in a folder, ready to drag in.
-- [ ] Do one practice run so the Lambdas are warm. Delete that event afterwards. The live site allows 40 AI requests a day in total, so don't rehearse too many times on it.
+- [ ] Do one practice run so the Lambdas are warm. Check the deployed stack's daily AI limit before rehearsing repeatedly; the template default is 200 requests per day across the site.
 - [ ] Never show the AI Lambda's environment variables on screen: the Gemini key is visible there.
 
 ## Script
@@ -27,7 +27,7 @@ The rules require the video to show AWS being used. Record against the deployed 
 | 2:00–2:20 | Phone: the same link (banner, highlight, **Listen**) → guest inbox email → **Got it** | "Same link, new venue, highlighted, and Amazon Polly reads the update aloud. Asha asked for step-free access, so her email includes the ramp and lift at the East entrance." |
 | 2:20–2:30 | Portal → **Ask** "Is there step-free access at the new venue?" | "Guests can also just ask. The answer comes only from the published page, so it already knows about the move." |
 | 2:30–2:42 | Updates & acks tab | "And I can see who has actually got the message: guests and each crew member, by role and post." |
-| 2:42–3:00 | AWS console: CloudFormation resources list | "It's all serverless on AWS: S3, Cognito, API Gateway, Lambda in Node and Python, DynamoDB, Rekognition, EventBridge, SES, Polly, SQS and Budgets, deployed with SAM. Bedrock and CloudFront are in the template too, ready for when AWS clears our new account. Idle cost is close to zero." |
+| 2:42–3:00 | AWS console: CloudFormation resources list | "It's all serverless on AWS: S3, Cognito, API Gateway, Lambda in Node and Python, DynamoDB, Rekognition, EventBridge, SES, Polly, SQS and Budgets, deployed with SAM. Bedrock and CloudFront are also supported by the template." |
 
 ## The prompt to paste
 

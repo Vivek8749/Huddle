@@ -61,14 +61,14 @@ Only the question the guest approves is forwarded. The first human reply closes 
 
 | Component | Local development | AWS deployment |
 |---|---|---|
-| Model | Qwen 3.5 4B | Amazon Nova 2 Lite by default |
-| Model provider | Ollama | Amazon Bedrock |
+| Model | Offline stub by default; Qwen 3.5 4B, Gemini or Nova 2 Lite when configured | Offline stub by default; Gemini or Nova 2 Lite when configured |
+| Model provider | Stub, Ollama, Google Gemini API or Amazon Bedrock | Stub, Google Gemini API or Amazon Bedrock |
 | AI service | Python / FastAPI | Python 3.13 Lambda |
-| Event editing | Validated field-level edit actions | Validated structured event updates |
-| Guest answers | Published event context with supporting-quote validation | Published event context and an answered/unknown response |
+| Event editing | Validated field-level edit actions for existing drafts in Ollama mode; structured event updates with other providers | Validated structured event updates |
+| Guest answers | Published event context, with supporting-quote validation in Ollama and Gemini modes | Published event context, with supporting-quote validation in Gemini mode |
 | Storage | Local JSON files | Amazon DynamoDB |
 
-Both providers use the same application-level AI interface. The field-level edit plan and extra supporting-quote validation currently run in Ollama mode. Bedrock uses the Converse API's structured tool-output workflow. The configured Bedrock model can be changed through deployment settings. See [local AI testing](docs/LOCAL-AI.md).
+All providers use the same application-level AI interface. Ollama uses a field-level edit plan for existing drafts. Ollama and Gemini require a matching excerpt from published data before a guest answer is shown; that substring check does not prove every claim in the answer follows from the excerpt. Bedrock uses the Converse API's structured tool-output workflow. The configured Bedrock model can be changed through deployment settings. See [local AI testing](docs/LOCAL-AI.md).
 
 ## Technology stack
 
@@ -79,9 +79,9 @@ Both providers use the same application-level AI interface. The field-level edit
 | Frontend build | Vite |
 | Backend | Node.js 22, TypeScript, REST API |
 | AI service | Python, Pydantic, FastAPI (local), Boto3 (Bedrock) |
-| Large language models | Qwen 3.5 4B via Ollama, Amazon Nova 2 Lite via Bedrock |
+| Large language models | Qwen 3.5 4B via Ollama, Google Gemini, Amazon Nova 2 Lite via Bedrock; deterministic stub for offline development |
 | Database | Amazon DynamoDB, local JSON storage for development |
-| Authentication | Amazon Cognito with OAuth authorization code flow and PKCE |
+| Authentication | Amazon Cognito user pools, using the app's sign-in page and `USER_PASSWORD_AUTH`; API Gateway JWT authorizer protects organizer routes |
 | Data contracts | Shared TypeScript types, Zod and Pydantic schemas |
 | Design integrations | Canva and Figma header imports |
 | Infrastructure | AWS SAM, AWS CloudFormation, AWS SDK for JavaScript v3 |
@@ -92,37 +92,38 @@ The npm-workspace monorepo contains the web app, Node API, Python AI service and
 ## Architecture
 
 ```
-Browser ── CloudFront ─┬─ S3 (React app)
+Browser ── CloudFront ──┬─ S3 (React app)
                        ├─ /media/* ─ S3 (event photos and videos; uploaded straight from the browser with presigned URLs)
                        └─ /api/* ─ API Gateway (HTTP API, Cognito JWT on organizer routes)
                                      └─ Lambda: API (Node.js 22)
                                           ├─ DynamoDB (single table)
-                                          ├─ Lambda: AI service (Python 3.13) ── Google Gemini API (or Amazon Bedrock)
+                                          ├─ Lambda: AI service (Python 3.13) ── Gemini API, Bedrock or offline stub
                                           ├─ Amazon Polly (spoken announcements)
                                           ├─ Amazon Rekognition (screens every upload)
                                           └─ EventBridge ─ Lambda: notifier (Node.js) ── Amazon SES
                                                                 └─ SQS dead-letter queue
+CloudWatch alarms ── Lambda: traffic-stop function (reduces API throttles)
 ```
 
-The AWS architecture uses serverless functions, managed services and usage-based billing to keep idle infrastructure costs low. Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+With `USE_CLOUDFRONT=false`, the browser reaches API Gateway directly for the React app and API, and S3 directly for media. The AWS architecture uses serverless functions, managed services and usage-based billing to keep idle infrastructure costs low. Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### AWS services and their purpose
 
 | AWS service | Integration in Huddle |
 |---|---|
-| Amazon Bedrock | Generates event drafts, edits, guest answers, invitation copy, change notices and media-informed page designs. |
-| AWS Lambda | Runs three functions for the Node.js REST API, Python AI service and background notifier. |
+| Amazon Bedrock | Optional model provider for event drafts, edits, guest answers, invitation copy, change notices and media-informed page designs. The same Python service also supports Gemini and the offline stub. |
+| AWS Lambda | Runs the Node.js REST API, Python AI service and background notifier, plus a traffic-stop function invoked by CloudWatch alarms. |
 | Amazon API Gateway | Routes API requests to Lambda, validates Cognito JWTs on protected routes and throttles traffic. |
 | Amazon DynamoDB | Stores organizations, memberships, drafts, published event versions, registrations, crew, conversations, change history, guest questions and delivery acknowledgements. |
-| Amazon S3 | Hosts the built React frontend in a private web bucket and uploaded photos and videos in a separate media bucket. Browsers upload media using presigned URLs. |
-| Amazon CloudFront | Serves the frontend, media and API through one HTTPS address. A CloudFront Function supports React's client-side routes. |
+| Amazon S3 | Hosts the built React frontend and uploaded media in separate buckets. Browsers upload media using presigned URLs. |
+| Amazon CloudFront | Optional. When enabled, serves the frontend, media and API through one HTTPS address; a CloudFront Function supports React routes. Set `USE_CLOUDFRONT=false` for the API Gateway and direct-S3 mode. |
 | Amazon Cognito | Manages account registration, sign-in, email verification and tokens. The backend checks organization membership when accessing protected event data. |
 | Amazon EventBridge | Triggers the notifier when events are updated or invitations are requested, independently of the organizer's API request. |
 | Amazon SES | Sends e-invitations, change notices and role-specific crew instructions. |
 | Amazon Polly | Converts the latest event announcement into speech for guests. |
 | Amazon Rekognition | Checks uploaded media thumbnails for inappropriate content. |
 | Amazon SQS | Provides a dead-letter queue for EventBridge deliveries that fail after retries. |
-| Amazon CloudWatch | Stores logs for all three Lambda functions with seven-day retention. |
+| Amazon CloudWatch | Stores Lambda logs with seven-day retention and alarms that invoke the traffic-stop function when traffic spikes. |
 | AWS IAM | Grants the Lambda functions permissions to access their required AWS resources. |
 | AWS Budgets | Provides optional monthly spending alerts. |
 | AWS SAM / CloudFormation | Defines and provisions the infrastructure from the repository's [SAM template](infra/template.yaml). |
@@ -131,7 +132,7 @@ The AWS architecture uses serverless functions, managed services and usage-based
 
 A college festival needs to move a performance indoors because of rain.
 
-1. The organizer describes the venue change in the assistant. The Node API invokes the Python Lambda, which uses Bedrock to propose the edit.
+1. The organizer describes the venue change in the assistant. The Node API invokes the Python Lambda, which uses the configured provider to propose the edit.
 2. The API validates the draft, records the change in DynamoDB and generates the update notice for the organizer to review.
 3. The organizer publishes. DynamoDB stores the new version, and the same event URL now shows the updated schedule and venue.
 4. The API sends an `event.updated` event to EventBridge. The notifier Lambda sends the approved messages through SES, including accessibility information for guests who requested it and instructions for each crew role.
@@ -153,7 +154,7 @@ docs/                Architecture, custom designs, demo script and hackathon wri
 
 ## Run it locally (no AWS account needed)
 
-Requires Node.js 22+ and Python 3.11+.
+Requires Node.js 22+ and Python 3.12+ (see `services/ai/pyproject.toml`).
 
 ```bash
 npm install
@@ -172,7 +173,7 @@ Local mode swaps each AWS service for a stand-in:
 | SES | HTML emails written to `.data/outbox/` |
 | EventBridge | In-process bus |
 | Cognito | Local accounts with password authentication and sessions |
-| Gemini / Bedrock | Offline stub, Ollama with Qwen 3.5 4B, or Gemini with your own API key |
+| AI provider | Offline stub, Ollama with Qwen 3.5 4B, Google Gemini with your own API key, or Amazon Bedrock with AWS credentials |
 
 To use a real model, pick a provider:
 
@@ -195,7 +196,7 @@ Links that people share (event pages, portals, QR codes, emails) all start with 
 PUBLIC_BASE_URL=https://your-tunnel.example npm run dev
 ```
 
-On AWS, the template sets it to the CloudFront address.
+On AWS, the template sets it to the site address (CloudFront when enabled, API Gateway otherwise).
 
 ### Tests
 
@@ -225,6 +226,22 @@ AI_PROVIDER=bedrock MAIL_FROM=you@example.com ALERT_EMAIL=you@example.com script
 AI_PROVIDER=gemini GEMINI_API_KEY=... MAIL_FROM=you@example.com scripts/deploy.sh
 ```
 
+### Deployment settings
+
+| Environment variable | Behavior |
+|---|---|
+| `STACK_NAME`, `AWS_REGION` | Defaults to `huddle` and `us-east-1`. |
+| `MAIL_FROM` | Required SES sender address. |
+| `AI_PROVIDER` | `stub` (default), `bedrock` or `gemini`. |
+| `BEDROCK_MODEL_ID` | Defaults to `us.amazon.nova-2-lite-v1:0`. |
+| `GEMINI_MODEL` | Defaults to `gemini-3.8-flash`. See [Gemini configuration](docs/GEMINI.md). |
+| `GEMINI_THINKING_LEVEL` | Defaults to `low` on new stacks; can be `minimal`, `low`, `medium` or `high`. |
+| `USE_CLOUDFRONT` | Defaults to `true` on new stacks. Set `false` to serve the web app through API Gateway and media directly from S3. |
+| `CREATE_SENDER_IDENTITY` | Set `false` to reuse an existing SES identity. The script checks for an existing sender identity on a new stack when this option is unset. |
+| `ALERT_EMAIL`, `BUDGET_USD` | Enable spending alerts and the budget action with an alert email. The script defaults to a $1 monthly budget on new stacks. |
+
+When updating an existing stack, the script preserves its budget, alert email, sender-identity creation setting, CloudFront setting and Gemini thinking level unless explicitly overridden. `MAIL_FROM` is still required, and `AI_PROVIDER` defaults to `stub` on every invocation. The script checks the AWS session before deploying and only invalidates CloudFront when the stack has a distribution.
+
 Re-running with a different `AI_PROVIDER` switches the AI on or off in place, with no data lost. With the AI off or on Gemini, the Lambda role is denied Bedrock access. The app header shows "AI off · offline drafts" or "Google Gemini · <model>".
 
 The deployment script runs the same local preflight, deploys `infra/template.yaml`, uploads the web app and prints the site URL. Before the demo:
@@ -240,14 +257,20 @@ To remove everything, run `scripts/destroy.sh`.
 
 These defaults are set with a student account's promotional credits in mind:
 
-- **Model:** Amazon Nova 2 Lite on Bedrock (`BEDROCK_MODEL_ID` switches it), or Google Gemini (`GEMINI_MODEL`, default `gemini-3.8-flash`; `gemini-3.5-flash-lite` is cheaper and faster). A turn sends roughly 3–4k input tokens and caps output at 4k.
-- **AI limits:** 60 assistant calls per event per day, 300 guest AI questions per event or portal per day, and 20 events per organization.
+- **Model:** Amazon Nova 2 Lite on Bedrock (`BEDROCK_MODEL_ID` switches it), or Google Gemini (`GEMINI_MODEL`, default `gemini-3.8-flash`). Output is capped at 8,192 tokens for Gemini and 4,000 for other providers by default; `AI_MAX_OUTPUT_TOKENS` overrides the cap. See [Gemini settings](docs/GEMINI.md).
+- **AI limits:** The template defaults to 60 assistant calls per event per day, 300 guest AI questions per event or portal per day, 20 events per organization and 200 AI calls across the site per day. Site-wide daily caps also allow 40 new spoken updates and 60 moderated uploads.
 - **Infrastructure:** no always-on servers, no NAT gateway, no RDS. Lambdas run on arm64 and DynamoDB is on-demand. Logs are kept for 7 days.
-- **Throttling:** API Gateway allows 25 requests per second.
-- **Budget alert:** `ALERT_EMAIL` creates an AWS Budgets alert at 50% of a $1 monthly budget (`BUDGET_USD` changes it), and the site switches itself off at that point. It counts usage before credits, so it warns early.
+- **Throttling:** API Gateway defaults to 25 requests per second with a burst limit of 50. CloudWatch traffic alarms invoke the traffic-stop Lambda when requests exceed 5,000 per hour or 15,000 per day by default.
+- **Budget action:** `ALERT_EMAIL` enables AWS Budgets alerts and an action at 50% of the monthly budget. The template default is $10; `scripts/deploy.sh` sets $1 on a new stack unless `BUDGET_USD` is supplied. The action asynchronously attaches `AWSDenyAll` to the API, AI and notifier Lambda roles; it is not an immediate whole-site shutdown, and budget data can lag. AWS Budgets measures charges before promotional credits.
 
 ### AI guards
 
-Whatever model is used, code checks every answer: a new venue, date or time, capacity, contact email, address, entrance,
-accessibility detail or guest note is kept only if the organizer wrote it. Otherwise the draft keeps the old value, says
-so in its reply and asks a question. Ambiguous times ("at 7") are confirmed as AM or PM. See [docs/GEMINI.md](docs/GEMINI.md).
+For model-backed organizer edits, code checks proposed details against the organizer's message and recent history: a new venue, date or time, capacity, contact email, address, entrance, accessibility detail or guest note can be rejected when it is not grounded there. Ambiguous times ("at 7") prompt for AM or PM. The deterministic offline stub is exempt because it intentionally returns a fixed sample. Guest answer excerpt checking is a separate, limited substring check. See [docs/GEMINI.md](docs/GEMINI.md).
+
+## Documentation
+
+- [Architecture and data flow](docs/ARCHITECTURE.md)
+- [Gemini configuration and assistant guards](docs/GEMINI.md)
+- [Local Qwen and guest questions](docs/LOCAL-AI.md)
+- [Built-in page templates](docs/STYLES.md) and [Canva/Figma imports](docs/CUSTOM-DESIGN.md)
+- [Demo script](docs/DEMO.md) and [hackathon write-up](docs/WRITEUP.md)

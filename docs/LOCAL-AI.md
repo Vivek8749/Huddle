@@ -38,4 +38,5 @@ and covers event details, including manual edits and draft resets. It excludes i
 
 Delivery is in the app. No email or external messaging service is required. Qwen checks a supporting
 quote against the published data, but the check cannot establish whether every claim follows from it.
-Review generated content before publishing.
+Gemini uses the same supporting-quote check. Review generated event details before publishing. See
+[Gemini setup and guard behavior](GEMINI.md) for more about the checks shared by real-model providers.
