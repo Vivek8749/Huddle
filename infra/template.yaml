@@ -21,15 +21,25 @@ Parameters:
     Description: Create the SES email identity for MailFrom (AWS emails a verification link). Use 'false' if it already exists.
   AiProvider:
     Type: String
-    AllowedValues: [stub, bedrock]
+    AllowedValues: [stub, bedrock, gemini]
     Default: stub
     Description: >-
-      'stub' runs every feature without Amazon Bedrock (deterministic offline drafts, no model charges).
-      'bedrock' uses the model in ModelId. Switch any time by redeploying.
+      'stub' runs every feature without a model (deterministic offline drafts, no model charges).
+      'bedrock' uses the Amazon Bedrock model in ModelId. 'gemini' calls the Google Gemini API with
+      GeminiApiKey and GeminiModel. Switch any time by redeploying.
   ModelId:
     Type: String
     Default: us.amazon.nova-2-lite-v1:0
     Description: Amazon Bedrock model or inference profile used when AiProvider is 'bedrock'.
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Google AI Studio API key. Required when AiProvider is 'gemini'; ignored otherwise.
+  GeminiModel:
+    Type: String
+    Default: gemini-3.8-flash
+    Description: Gemini model id used when AiProvider is 'gemini' (see ai.google.dev/gemini-api/docs/models).
   AiProviderLabel:
     Type: String
     Default: ''
@@ -92,6 +102,7 @@ Conditions:
   WithoutCloudFront: !Not [!Condition WithCloudFront]
   CreateIdentity: !Equals [!Ref CreateSenderIdentity, 'true']
   UseBedrock: !Equals [!Ref AiProvider, bedrock]
+  UseGemini: !Equals [!Ref AiProvider, gemini]
   HasAiLabel: !Not [!Equals [!Ref AiProviderLabel, '']]
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
 
@@ -169,7 +180,7 @@ Resources:
   AiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Description: Drafts event pages, change notices and invitation copy (Amazon Bedrock, or offline drafts).
+      Description: Drafts event pages, change notices and invitation copy (Amazon Bedrock, Google Gemini, or offline drafts).
       CodeUri: ../build/ai
       Handler: lambda_handler.handler
       Runtime: python3.13
@@ -179,6 +190,8 @@ Resources:
           AI_PROVIDER: !Ref AiProvider
           BEDROCK_MODEL_ID: !Ref ModelId
           BEDROCK_REGION: !Ref AWS::Region
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GEMINI_MODEL: !Ref GeminiModel
       LoggingConfig: { LogGroup: !Ref AiLogGroup }
       Policies:
         # Bedrock access only when the AI is switched on.
@@ -215,7 +228,10 @@ Resources:
           AI_PROVIDER_LABEL: !If
             - HasAiLabel
             - !Ref AiProviderLabel
-            - !If [UseBedrock, Amazon Bedrock · Nova 2 Lite, AI off · offline drafts]
+            - !If
+              - UseBedrock
+              - Amazon Bedrock · Nova 2 Lite
+              - !If [UseGemini, !Sub 'Google Gemini · ${GeminiModel}', AI off · offline drafts]
           MAIL_FROM: !Ref MailFrom
           EVENT_BUS_NAME: !Ref EventBus
           SPEECH: polly

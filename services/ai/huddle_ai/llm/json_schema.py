@@ -38,3 +38,26 @@ def inline_schema(model: type[BaseModel]) -> dict[str, Any]:
         return out
 
     return resolve(schema)
+
+
+# Keywords Gemini ignores or may reject. Output size limits are enforced by Pydantic after the answer arrives.
+_GEMINI_DROP = {"default", "examples", "pattern", "minLength", "maxLength", "$defs", "$schema"}
+
+
+def gemini_schema(model: type[BaseModel]) -> dict[str, Any]:
+    """`inline_schema` without keywords the Gemini API does not need (`default`, length limits, patterns)."""
+
+    def clean(node: Any) -> Any:
+        if isinstance(node, list):
+            return [clean(v) for v in node]
+        if not isinstance(node, dict):
+            return node
+        out: dict[str, Any] = {}
+        for key, value in node.items():
+            if key == "properties" and isinstance(value, dict):
+                out[key] = {prop: clean(sub) for prop, sub in value.items()}  # field names are never dropped
+            elif key not in _GEMINI_DROP:
+                out[key] = clean(value)
+        return out
+
+    return clean(inline_schema(model))

@@ -3,12 +3,15 @@
 #
 #   MAIL_FROM=you@example.com scripts/deploy.sh                      # AI off (no Bedrock charges)
 #   AI_PROVIDER=bedrock MAIL_FROM=you@example.com scripts/deploy.sh  # AI on (Amazon Bedrock)
+#   AI_PROVIDER=gemini GEMINI_API_KEY=... MAIL_FROM=you@example.com scripts/deploy.sh  # AI on (Google Gemini)
 #
 # Optional environment:
-#   AI_PROVIDER=stub|bedrock          default stub: every feature works with offline drafts
+#   AI_PROVIDER=stub|bedrock|gemini   default stub: every feature works with offline drafts
 #   ALERT_EMAIL=you@example.com       AWS Budgets alert when spend passes 50% of BUDGET_USD
 #   BUDGET_USD=10
 #   BEDROCK_MODEL_ID=...              default us.amazon.nova-2-lite-v1:0 (cheap, AWS first-party)
+#   GEMINI_API_KEY=...                required with AI_PROVIDER=gemini (Google AI Studio key)
+#   GEMINI_MODEL=...                  default gemini-3.8-flash
 #   CREATE_SENDER_IDENTITY=false      if MAIL_FROM is already an SES identity outside this stack
 #   STACK_NAME=huddle  AWS_REGION=us-east-1
 #
@@ -21,7 +24,13 @@ STACK_NAME="${STACK_NAME:-huddle}"
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 MODEL_ID="${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}"
 AI_PROVIDER="${AI_PROVIDER:-stub}"
-[[ "$AI_PROVIDER" == stub || "$AI_PROVIDER" == bedrock ]] || { echo "AI_PROVIDER must be 'stub' or 'bedrock'" >&2; exit 1; }
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
+[[ "$AI_PROVIDER" == stub || "$AI_PROVIDER" == bedrock || "$AI_PROVIDER" == gemini ]] \
+  || { echo "AI_PROVIDER must be 'stub', 'bedrock' or 'gemini'" >&2; exit 1; }
+if [[ "$AI_PROVIDER" == gemini && -z "${GEMINI_API_KEY:-}" ]]; then
+  echo "AI_PROVIDER=gemini needs GEMINI_API_KEY (create one at https://aistudio.google.com/apikey)." >&2
+  exit 1
+fi
 
 command -v aws >/dev/null || { echo "Missing required tool: aws" >&2; exit 1; }
 
@@ -35,7 +44,10 @@ params=(
   "ModelId=$MODEL_ID"
   "CreateSenderIdentity=${CREATE_SENDER_IDENTITY:-true}"
   "MonthlyBudgetUsd=${BUDGET_USD:-10}"
+  "GeminiModel=$GEMINI_MODEL"
 )
+# Only sent for Gemini. NoEcho hides it in CloudFormation; it is still readable in the Lambda's settings.
+[[ "$AI_PROVIDER" == gemini ]] && params+=("GeminiApiKey=$GEMINI_API_KEY")
 [[ -n "${ALERT_EMAIL:-}" ]] && params+=("AlertEmail=$ALERT_EMAIL")
 sam deploy \
   --template-file infra/template.yaml \

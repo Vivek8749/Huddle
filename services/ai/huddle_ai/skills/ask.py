@@ -55,7 +55,8 @@ def ask(llm: StructuredLLM, request: AskRequest) -> AskResult:
         f"<question>\n{request.question}\n</question>"
     )
     turns = [*request.history[-MAX_HISTORY_TURNS:], ChatTurn(role="user", text=latest)]
-    local = getattr(llm, "name", "").startswith("ollama:")
+    # Small local models and Gemini must quote the published data; an answer without a real quote is not shown.
+    local = getattr(llm, "name", "").startswith(("ollama:", "gemini:"))
     result = llm.generate(
         task="ask",
         system=ASK_SYSTEM + (EVIDENCE if local else ""),

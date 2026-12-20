@@ -7,6 +7,7 @@ import json
 from ..llm import StructuredLLM
 from .edit import EDIT_SYSTEM, EditPlan, LocalDraft
 from ..grounding import enforce_venue_grounding, organizer_text
+from ..guards import apply_guards
 from ..prompts import ASSIST_SYSTEM
 from ..schemas import AssistRequest, AssistResult, ChatTurn
 
@@ -46,7 +47,11 @@ def assist(llm: StructuredLLM, request: AssistRequest) -> AssistResult:
     # Venues come from the organizer, never from the model: check before anything is saved.
     # (The offline stub returns a fixed sample event on purpose, so it is exempt.)
     if getattr(llm, "name", "") != "stub":
-        result = enforce_venue_grounding(result, request.event, organizer_text(request.message, request.history, request.event))
+        said = organizer_text(request.message, request.history, request.event)
+        result = enforce_venue_grounding(result, request.event, said)
+        # Dates, times, capacity, contact, entrance, accessibility: nothing new unless the organizer said it.
+        previous = next((t.text for t in reversed(request.history) if t.role == "user"), "")
+        result = apply_guards(result, request.event, request.message, said, request.today, previous)
     if request.event is None and result.event is None:
         # A first message must produce a draft; anything else is a model mistake.
         result.follow_ups = result.follow_ups or ["What's the event called, and when and where is it?"]

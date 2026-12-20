@@ -75,7 +75,7 @@
   padding: .9rem .75rem;
   scrollbar-width: thin;
 }
-
+.assistant-thread > * { flex-shrink: 0; }
 .assistant-empty { margin-block: auto; color: #755e70; }
 .assistant-hello {
   margin-bottom: .25rem;

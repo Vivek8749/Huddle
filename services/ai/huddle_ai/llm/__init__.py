@@ -15,6 +15,10 @@ def build_llm(settings: Settings) -> StructuredLLM:
         from .ollama import OllamaLLM
 
         return OllamaLLM(settings)
+    if settings.provider == "gemini":
+        from .gemini import GeminiLLM
+
+        return GeminiLLM(settings)
     if settings.provider == "stub":
         from .stub import StubLLM
 
@@ -29,7 +33,7 @@ def build_llm(settings: Settings) -> StructuredLLM:
         from .converse import ConverseLLM
 
         return ConverseLLM(settings)
-    raise ValueError(f"Unknown AI_PROVIDER '{settings.provider}' (expected bedrock, ollama or stub)")
+    raise ValueError(f"Unknown AI_PROVIDER '{settings.provider}' (expected gemini, bedrock, ollama or stub)")
 
 
 @lru_cache(maxsize=1)

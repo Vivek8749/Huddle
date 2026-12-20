@@ -66,7 +66,7 @@ def test_the_organizers_venue_is_kept(festival_json):
     out = handle("assist", {"message": "Festival at the Rose Garden Lawn, 23 Dec", "today": "2026-12-18"},
                  llm=FakeModel(_result(event)))
     assert out["data"]["event"]["locations"][0]["name"] == "Rose Garden Lawn"
-    assert out["data"]["followUps"] == []
+    assert not any("venue" in q.lower() for q in out["data"]["followUps"])
 
 
 def test_venue_named_in_an_earlier_message_counts(festival_json):
