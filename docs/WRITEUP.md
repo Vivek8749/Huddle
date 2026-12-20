@@ -12,7 +12,7 @@ The pressure is highest on the day itself. At a campus winter festival, the cold
 
 Huddle is an AI-assisted event manager in which the event page *is* the source of truth. It works like Workday does for hiring. Every organization (a club, department or company) gets its own branded **events portal** on the shared platform, listing its events, and teammates join with a code to run them together:
 
-1. **Create by chatting.** The organizer describes the event in plain language. An assistant on Amazon Bedrock drafts a structured page with sessions, venues, entrances and accessibility details, and lists what's still missing.
+1. **Create by chatting.** The organizer describes the event in plain language. An assistant, written for Amazon Bedrock, drafts a structured page with sessions, venues, entrances and accessibility details, and lists what's still missing.
 2. **Publish one link.** Guests get `/e/<slug>`, which also generates an e-invitation card with a QR code and collects registrations, including access needs.
 3. **Change in the same conversation.** "Move the acapella set indoors" edits a draft. Huddle computes the exact diff in code. The AI drafts:
    - a guest notice;
@@ -31,19 +31,28 @@ This covers both problem statements: one place to create, publish and update an 
 
 | Need | Service |
 |---|---|
-| Static web app worldwide | Amazon S3 + Amazon CloudFront (OAC, CloudFront Function for SPA routes) |
+| Web app | Amazon S3, served through Amazon API Gateway. The same template can put Amazon CloudFront in front (see *What's live today*) |
 | Organizer accounts | Amazon Cognito (our own sign-in page, emailed codes, password reset) + JWT authorizer |
 | API | Amazon API Gateway (HTTP API, throttled) + AWS Lambda (Node.js 22, arm64) |
-| AI | AWS Lambda (Python 3.13) + Amazon Bedrock Converse API, using **Amazon Nova 2 Lite**: drafting events, change notices, invitation copy, and the guest helper assistant |
+| AI | AWS Lambda (Python 3.13), written for the Amazon Bedrock Converse API with **Amazon Nova 2 Lite**: drafting events, change notices, invitation copy, page design and the guest helper (see *What's live today*) |
 | Data | Amazon DynamoDB (on-demand, single table, optimistic locking, atomic counters with TTL) |
 | Change fan-out | Amazon EventBridge → Lambda notifier, with an Amazon SQS dead-letter queue |
 | Email | Amazon SES (invitations, change notices, ack links) |
 | Spoken updates | Amazon Polly (neural voice) |
-| Event photos and videos | Amazon S3 (private bucket, presigned uploads from the browser, served through CloudFront) |
+| Event photos and videos | Amazon S3 (presigned uploads straight from the browser) |
 | Upload safety | Amazon Rekognition content moderation on every photo and video frame |
-| Infrastructure & ops | AWS SAM / CloudFormation, IAM least privilege, CloudWatch Logs, AWS Budgets |
+| Infrastructure & ops | AWS SAM / CloudFormation, IAM least privilege, CloudWatch Logs and alarms, AWS Budgets |
 
-**Cost:** we built on student promotional credits, so we chose Nova 2 Lite, a low-cost first-party model, rather than a premium model. Every component is pay-per-use, with no idle servers. Assistant calls are capped per event per day, and a Budgets alert counts spend *before* credits. The model is one parameter: the Python service also supports open-weight models through Converse, and Claude through Bedrock.
+### What's live today
+
+The stack is deployed and running on AWS. Two parts are built and in the template, but AWS hasn't cleared our new account to use them yet:
+
+- **Amazon Bedrock.** The AI Lambda's calls to Nova 2 Lite are refused with an account-level restriction that only AWS Support can lift. Until then the live site uses built-in sample answers, marked "[offline]", and the app header says the AI is off. The same Python skills also run on an open-weight Qwen model through Ollama on a laptop.
+- **Amazon CloudFront.** New accounts must be verified first, so API Gateway serves the web app and photos load straight from S3.
+
+Each one is a single setting in the SAM template (`AiProvider`, `UseCloudFront`), with no code changes.
+
+**Cost:** every component is pay-per-use, with no idle servers, and we chose Nova 2 Lite because it is a low-cost model. Limits are built in: daily caps on AI calls, spoken updates and uploads, throttling on the API, alarms that switch the site off if traffic spikes, and an AWS Budgets action that cuts the functions off at half of a $1 monthly budget.
 
 ## Design decisions
 
@@ -65,7 +74,8 @@ This covers both problem statements: one place to create, publish and update an 
 
 - **Claude Code (Anthropic, Claude Opus 5.5).** Used for scaffolding, implementation, tests, infrastructure-as-code and documentation, under the team's direction and review.
 - **Codex (OpenAI).** Used for implementation and tests, including the guest questions inbox, draft change history and optional local AI, under the same direction and review.
-- **Amazon Bedrock (Amazon Nova 2 Lite).** The AI inside the product.
+- **Amazon Bedrock (Amazon Nova 2 Lite).** The model the product's AI is built for. It isn't switched on yet, as explained in *What's live today*.
+- **Qwen (open-weight, through Ollama).** Optional local AI for development.
 
 ## What we reused
 
