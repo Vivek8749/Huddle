@@ -40,6 +40,11 @@ Parameters:
     Type: String
     Default: gemini-3.8-flash
     Description: Gemini model id used when AiProvider is 'gemini' (see ai.google.dev/gemini-api/docs/models).
+  GeminiThinkingLevel:
+    Type: String
+    Default: ''
+    AllowedValues: ['', minimal, low, medium, high]
+    Description: Optional Gemini thinking level. 'low' keeps answers inside the 28 s Lambda limit.
   AiProviderLabel:
     Type: String
     Default: ''
@@ -192,6 +197,7 @@ Resources:
           BEDROCK_REGION: !Ref AWS::Region
           GEMINI_API_KEY: !Ref GeminiApiKey
           GEMINI_MODEL: !Ref GeminiModel
+          GEMINI_THINKING_LEVEL: !Ref GeminiThinkingLevel
       LoggingConfig: { LogGroup: !Ref AiLogGroup }
       Policies:
         # Bedrock access only when the AI is switched on.

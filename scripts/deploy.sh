@@ -12,6 +12,7 @@
 #   BEDROCK_MODEL_ID=...              default us.amazon.nova-2-lite-v1:0 (cheap, AWS first-party)
 #   GEMINI_API_KEY=...                required with AI_PROVIDER=gemini (Google AI Studio key)
 #   GEMINI_MODEL=...                  default gemini-3.8-flash
+#   GEMINI_THINKING_LEVEL=low         optional: minimal|low|medium|high (faster answers)
 #   CREATE_SENDER_IDENTITY=false      if MAIL_FROM is already an SES identity outside this stack
 #   STACK_NAME=huddle  AWS_REGION=us-east-1
 #
@@ -45,6 +46,7 @@ params=(
   "CreateSenderIdentity=${CREATE_SENDER_IDENTITY:-true}"
   "MonthlyBudgetUsd=${BUDGET_USD:-10}"
   "GeminiModel=$GEMINI_MODEL"
+  "GeminiThinkingLevel=${GEMINI_THINKING_LEVEL:-}"
 )
 # Only sent for Gemini. NoEcho hides it in CloudFormation; it is still readable in the Lambda's settings.
 [[ "$AI_PROVIDER" == gemini ]] && params+=("GeminiApiKey=$GEMINI_API_KEY")
