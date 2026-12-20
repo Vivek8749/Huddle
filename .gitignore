@@ -3,6 +3,7 @@ dist/
 build/
 .aws-sam/
 .data/
+.ai/
 .venv/
 __pycache__/
 *.pyc
@@ -14,3 +15,4 @@ samconfig.local.toml
 apps/web/public/config.json
 *.log
 .DS_Store
+.ai
