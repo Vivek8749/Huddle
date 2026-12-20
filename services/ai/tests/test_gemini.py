@@ -159,3 +159,13 @@ def test_a_broken_reply_is_a_clear_error_not_a_crash(monkeypatch, body):
     with pytest.raises(LLMError) as err:
         run(GeminiLLM(settings()))
     assert err.value.code == "upstream" and err.value.retryable
+
+
+def test_repair_is_skipped_when_little_time_is_left(monkeypatch):
+    # Only 8 s of budget: the first call runs, but a repair round (under REPAIR_MIN_S left) must not start.
+    monkeypatch.setattr("huddle_ai.llm.gemini.TOTAL_BUDGET_S", 8.0)
+    llm, calls = fake(reply("not json"), reply("never used"))
+    with pytest.raises(LLMError) as err:
+        run(llm)
+    assert err.value.code == "invalid_output"
+    assert len(calls) == 1

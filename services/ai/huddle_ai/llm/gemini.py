@@ -35,6 +35,8 @@ log = logging.getLogger(__name__)
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # The Lambda is killed at 28 s and API Gateway at 29 s. Stay under that, so the person gets a clear error.
 TOTAL_BUDGET_S = 24.0
+# A repair round is a whole new model call. Without this much time left it would only time out, so skip it.
+REPAIR_MIN_S = 10.0
 TRANSIENT = {429, 500, 502, 503, 504}
 _BLOCKED = {"SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION", "IMAGE_SAFETY"}
 
@@ -84,6 +86,9 @@ class GeminiLLM:
         last_error: Exception | None = None
 
         for attempt in range(1 + self._settings.repair_attempts):
+            if attempt and deadline - time.monotonic() < REPAIR_MIN_S:
+                log.warning("gemini task=%s skipping repair: under %.0fs left", task, REPAIR_MIN_S)
+                break
             text = self._call(task, system, contents, schema, deadline)
             try:
                 return output.model_validate_json(_strip_fences(text), context=context)
@@ -120,9 +125,10 @@ class GeminiLLM:
             remaining = deadline - time.monotonic()
             if remaining < 3:
                 raise LLMError("The AI model took too long. Try again in a moment.", code="timeout", retryable=True)
+            started = time.monotonic()
             status, data = self._transport(url, headers, self._body(system, contents, schema), remaining)
             if status == 200:
-                return self._read(task, data)
+                return self._read(task, data, time.monotonic() - started)
             message = _error_message(data)
             if status == 400 and self._schema_style == "classic" and re.search(
                     r"responseJsonSchema|response_json_schema|responseMimeType|Unknown name", message, re.I):
@@ -135,12 +141,13 @@ class GeminiLLM:
                 continue
             raise _http_error(status, message, self._settings.model_id)
 
-    def _read(self, task: str, data: Any) -> str:
+    def _read(self, task: str, data: Any, elapsed: float = 0.0) -> str:
         if not isinstance(data, dict):
             raise LLMError("Unexpected reply from the Gemini API.", code="upstream", retryable=True)
         usage = data.get("usageMetadata", {})
-        log.info("gemini task=%s model=%s in=%s out=%s", task, self._settings.model_id,
-                 usage.get("promptTokenCount"), usage.get("candidatesTokenCount"))
+        log.info("gemini task=%s model=%s in=%s out=%s thoughts=%s took=%.1fs", task, self._settings.model_id,
+                 usage.get("promptTokenCount"), usage.get("candidatesTokenCount"),
+                 usage.get("thoughtsTokenCount"), elapsed)
         candidates = data.get("candidates") or []
         if not candidates:
             reason = (data.get("promptFeedback") or {}).get("blockReason")

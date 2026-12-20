@@ -28,7 +28,7 @@ STACK_NAME="${STACK_NAME:-huddle}"
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 MODEL_ID="${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}"
 AI_PROVIDER="${AI_PROVIDER:-stub}"
-GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.5-flash-lite}"
 [[ "$AI_PROVIDER" == stub || "$AI_PROVIDER" == bedrock || "$AI_PROVIDER" == gemini ]] \
   || { echo "AI_PROVIDER must be 'stub', 'bedrock' or 'gemini'" >&2; exit 1; }
 if [[ "$AI_PROVIDER" == gemini && -z "${GEMINI_API_KEY:-}" ]]; then
