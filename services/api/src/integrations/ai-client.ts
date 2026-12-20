@@ -4,6 +4,7 @@
  */
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { ApiError } from '../http/errors.js';
+import type { Spend } from './daily-cap.js';
 
 export type AiAction = 'assist' | 'brief' | 'invitation' | 'ask' | 'design';
 
@@ -22,11 +23,16 @@ export interface AiClient {
 export class LambdaAiClient implements AiClient {
   private readonly lambda: LambdaClient;
 
-  constructor(private readonly functionName: string, region: string) {
+  constructor(
+    private readonly functionName: string,
+    region: string,
+    private readonly spend: Spend,
+  ) {
     this.lambda = new LambdaClient({ region });
   }
 
   async call<T>(action: AiAction, payload: unknown): Promise<T> {
+    await this.spend();
     const out = await this.lambda.send(
       new InvokeCommand({
         FunctionName: this.functionName,

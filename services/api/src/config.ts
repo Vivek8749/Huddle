@@ -4,6 +4,7 @@
  * with no AWS account (and no spend) during development.
  */
 import { resolve } from 'node:path';
+import type { DailyCaps } from './integrations/daily-cap.js';
 
 export interface Config {
   region: string;
@@ -17,7 +18,10 @@ export interface Config {
   bus: { kind: 'eventbridge'; busName: string } | { kind: 'inprocess' };
   speech: { kind: 'polly'; voiceId: string } | { kind: 'none' };
   media: { kind: 's3'; bucket: string } | { kind: 'local'; dir: string };
+  /** Where browsers load photos and videos from. Empty when the site serves /media itself. */
+  mediaBaseUrl: string;
   moderation: 'rekognition' | 'none';
+  dailyCaps: DailyCaps;
   limits: { aiCallsPerEventPerDay: number; eventsPerOwner: number; guestQuestionsPerDay: number };
 }
 
@@ -40,6 +44,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     bus: env.EVENT_BUS_NAME ? { kind: 'eventbridge', busName: env.EVENT_BUS_NAME } : { kind: 'inprocess' },
     speech: env.SPEECH === 'polly' ? { kind: 'polly', voiceId: env.POLLY_VOICE ?? 'Kajal' } : { kind: 'none' },
     media: env.MEDIA_BUCKET ? { kind: 's3', bucket: env.MEDIA_BUCKET } : { kind: 'local', dir: resolve(dataDir, 'media') },
+    mediaBaseUrl: (env.MEDIA_BASE_URL ?? '').replace(/\/$/, ''),
+    dailyCaps: { ai: cap(env.AI_CALLS_PER_DAY), speech: cap(env.SPEECH_PER_DAY), moderation: cap(env.MODERATION_PER_DAY) },
     moderation: env.MODERATION === 'rekognition' ? 'rekognition' : 'none',
     limits: {
       aiCallsPerEventPerDay: Number(env.AI_CALLS_PER_EVENT_PER_DAY ?? 60),
@@ -48,6 +54,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
   };
 }
+
+const cap = (value: string | undefined): number | null => (value ? Number(value) : null);
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];

@@ -41,7 +41,7 @@ export class PublicService {
       details: record.published,
       lastUpdate: record.lastUpdate,
       site: siteFor(record, media),
-      media: media.map(toPublicMedia),
+      media: media.map((m) => toPublicMedia(m, this.d.config.mediaBaseUrl)),
       registration: this.guests.registrationStatus(record, registrations),
       features: { audio: this.d.speech.enabled && record.lastUpdate !== null },
     };

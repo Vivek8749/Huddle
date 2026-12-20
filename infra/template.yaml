@@ -59,7 +59,37 @@ Parameters:
     Default: 300
     Description: Cap on guest-assistant questions per event (and per portal) per day.
 
+  UseCloudFront:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: >-
+      'false' is for accounts AWS hasn't verified for CloudFront yet. API Gateway then serves the site from S3,
+      and photos and videos load straight from their bucket.
+  AiCallsPerDay:
+    Type: Number
+    Default: 200
+    Description: Cap on AI calls per day for the whole site.
+  SpokenUpdatesPerDay:
+    Type: Number
+    Default: 40
+    Description: Cap on new Amazon Polly recordings per day for the whole site.
+  UploadsPerDay:
+    Type: Number
+    Default: 60
+    Description: Cap on photos and videos checked by Amazon Rekognition per day for the whole site.
+  MaxRequestsPerHour:
+    Type: Number
+    Default: 5000
+    Description: More requests than this in an hour switch the site off until someone switches it back on.
+  MaxRequestsPerDay:
+    Type: Number
+    Default: 15000
+    Description: More requests than this in a day switch the site off until someone switches it back on.
+
 Conditions:
+  WithCloudFront: !Equals [!Ref UseCloudFront, 'true']
+  WithoutCloudFront: !Not [!Condition WithCloudFront]
   CreateIdentity: !Equals [!Ref CreateSenderIdentity, 'true']
   UseBedrock: !Equals [!Ref AiProvider, bedrock]
   HasAiLabel: !Not [!Equals [!Ref AiProviderLabel, '']]
@@ -123,10 +153,10 @@ Resources:
       AllowedOAuthScopes: [openid, email, profile]
       SupportedIdentityProviders: [COGNITO]
       CallbackURLs:
-        - !Sub 'https://${Distribution.DomainName}/auth/callback'
+        - !If [WithCloudFront, !Sub 'https://${Distribution.DomainName}/auth/callback', !Sub '${HttpApi.ApiEndpoint}/auth/callback']
         - http://localhost:5173/auth/callback
       LogoutURLs:
-        - !Sub 'https://${Distribution.DomainName}/'
+        - !If [WithCloudFront, !Sub 'https://${Distribution.DomainName}/', !Sub '${HttpApi.ApiEndpoint}/']
         - http://localhost:5173/
       ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
       PreventUserExistenceErrors: ENABLED
@@ -176,7 +206,7 @@ Resources:
       Environment:
         Variables:
           NODE_OPTIONS: --enable-source-maps
-          PUBLIC_BASE_URL: !Sub 'https://${Distribution.DomainName}'
+          PUBLIC_BASE_URL: !If [WithCloudFront, !Sub 'https://${Distribution.DomainName}', !GetAtt HttpApi.ApiEndpoint]
           AUTH_MODE: cognito
           COGNITO_DOMAIN: !Sub '${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
           COGNITO_CLIENT_ID: !Ref UserPoolClient
@@ -195,6 +225,10 @@ Resources:
           GUEST_QUESTIONS_PER_DAY: !Ref GuestQuestionsPerDay
           MEDIA_BUCKET: !Ref MediaBucket
           MODERATION: rekognition
+          MEDIA_BASE_URL: !If [WithCloudFront, '', !Sub 'https://${MediaBucket.RegionalDomainName}']
+          AI_CALLS_PER_DAY: !Ref AiCallsPerDay
+          SPEECH_PER_DAY: !Ref SpokenUpdatesPerDay
+          MODERATION_PER_DAY: !Ref UploadsPerDay
       LoggingConfig: { LogGroup: !Ref ApiLogGroup }
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
@@ -227,7 +261,7 @@ Resources:
       Environment:
         Variables:
           NODE_OPTIONS: --enable-source-maps
-          PUBLIC_BASE_URL: !Sub 'https://${Distribution.DomainName}'
+          PUBLIC_BASE_URL: !If [WithCloudFront, !Sub 'https://${Distribution.DomainName}', !GetAtt HttpApi.ApiEndpoint]
           TABLE_NAME: !Ref Table
           AI_FUNCTION_NAME: !Ref AiFunction
           MAIL_FROM: !Ref MailFrom
@@ -407,9 +441,9 @@ Resources:
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
-        BlockPublicPolicy: true
+        BlockPublicPolicy: !If [WithCloudFront, true, false]
         IgnorePublicAcls: true
-        RestrictPublicBuckets: true
+        RestrictPublicBuckets: !If [WithCloudFront, true, false]
       OwnershipControls:
         Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
       BucketEncryption:
@@ -421,13 +455,19 @@ Resources:
       Bucket: !Ref WebBucket
       PolicyDocument:
         Statement:
-          - Effect: Allow
-            Principal: { Service: cloudfront.amazonaws.com }
-            Action: s3:GetObject
-            Resource: !Sub '${WebBucket.Arn}/*'
-            Condition:
-              StringEquals:
-                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - !If
+            - WithCloudFront
+            - Effect: Allow
+              Principal: { Service: cloudfront.amazonaws.com }
+              Action: s3:GetObject
+              Resource: !Sub '${WebBucket.Arn}/*'
+              Condition:
+                StringEquals:
+                  AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+            - Effect: Allow   # the same files guests would get through CloudFront
+              Principal: '*'
+              Action: s3:GetObject
+              Resource: !Sub '${WebBucket.Arn}/*'
 
   # Organizers' photos and videos. Browsers upload straight here with presigned URLs; guests
   # get them through CloudFront at /media/*.
@@ -436,9 +476,9 @@ Resources:
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
-        BlockPublicPolicy: true
+        BlockPublicPolicy: !If [WithCloudFront, true, false]
         IgnorePublicAcls: true
-        RestrictPublicBuckets: true
+        RestrictPublicBuckets: !If [WithCloudFront, true, false]
       OwnershipControls:
         Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
       BucketEncryption:
@@ -462,16 +502,23 @@ Resources:
       Bucket: !Ref MediaBucket
       PolicyDocument:
         Statement:
-          - Effect: Allow
-            Principal: { Service: cloudfront.amazonaws.com }
-            Action: s3:GetObject
-            Resource: !Sub '${MediaBucket.Arn}/media/*'
-            Condition:
-              StringEquals:
-                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - !If
+            - WithCloudFront
+            - Effect: Allow
+              Principal: { Service: cloudfront.amazonaws.com }
+              Action: s3:GetObject
+              Resource: !Sub '${MediaBucket.Arn}/media/*'
+              Condition:
+                StringEquals:
+                  AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+            - Effect: Allow   # the same files guests would get through CloudFront
+              Principal: '*'
+              Action: s3:GetObject
+              Resource: !Sub '${MediaBucket.Arn}/media/*'
 
   WebOriginAccessControl:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: WithCloudFront
     Properties:
       OriginAccessControlConfig:
         Name: !Sub '${AWS::StackName}-web'
@@ -482,6 +529,7 @@ Resources:
   # Client-side routes (/app, /e/<slug>, /ack/<token>) all serve index.html.
   SpaRewriteFunction:
     Type: AWS::CloudFront::Function
+    Condition: WithCloudFront
     Properties:
       Name: !Sub '${AWS::StackName}-spa-rewrite'
       AutoPublish: true
@@ -498,6 +546,7 @@ Resources:
   # forwards it on GET/HEAD when it is part of the cache key).
   ApiCachePolicy:
     Type: AWS::CloudFront::CachePolicy
+    Condition: WithCloudFront
     Properties:
       CachePolicyConfig:
         Name: !Sub '${AWS::StackName}-api'
@@ -513,6 +562,7 @@ Resources:
 
   Distribution:
     Type: AWS::CloudFront::Distribution
+    Condition: WithCloudFront
     Properties:
       DistributionConfig:
         Enabled: true
@@ -556,6 +606,84 @@ Resources:
             CachePolicyId: !Ref ApiCachePolicy
             OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
 
+  # Without CloudFront, API Gateway passes these paths to the web bucket. Anything else is a
+  # client-side route (/app, /<org>, /ack/<token>) and gets index.html.
+  WebAssetsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: WithoutCloudFront
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: GET
+      IntegrationUri: !Sub 'https://${WebBucket.RegionalDomainName}/assets/{proxy}'
+      PayloadFormatVersion: '1.0'
+      ResponseParameters: { '200': { ResponseParameters: [{ Destination: 'overwrite:header.x-content-type-options', Source: nosniff }, { Destination: 'overwrite:header.referrer-policy', Source: strict-origin-when-cross-origin }] } }
+  WebAssetsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: WithoutCloudFront
+    Properties: { ApiId: !Ref HttpApi, RouteKey: 'GET /assets/{proxy+}', Target: !Sub 'integrations/${WebAssetsIntegration}' }
+
+  WebLandingIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: WithoutCloudFront
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: GET
+      IntegrationUri: !Sub 'https://${WebBucket.RegionalDomainName}/landing/{proxy}'
+      PayloadFormatVersion: '1.0'
+      ResponseParameters: { '200': { ResponseParameters: [{ Destination: 'overwrite:header.x-content-type-options', Source: nosniff }, { Destination: 'overwrite:header.referrer-policy', Source: strict-origin-when-cross-origin }] } }
+  WebLandingRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: WithoutCloudFront
+    Properties: { ApiId: !Ref HttpApi, RouteKey: 'GET /landing/{proxy+}', Target: !Sub 'integrations/${WebLandingIntegration}' }
+
+  WebTemplatesIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: WithoutCloudFront
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: GET
+      IntegrationUri: !Sub 'https://${WebBucket.RegionalDomainName}/templates/{proxy}'
+      PayloadFormatVersion: '1.0'
+      ResponseParameters: { '200': { ResponseParameters: [{ Destination: 'overwrite:header.x-content-type-options', Source: nosniff }, { Destination: 'overwrite:header.referrer-policy', Source: strict-origin-when-cross-origin }] } }
+  WebTemplatesRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: WithoutCloudFront
+    Properties: { ApiId: !Ref HttpApi, RouteKey: 'GET /templates/{proxy+}', Target: !Sub 'integrations/${WebTemplatesIntegration}' }
+
+  WebFaviconIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: WithoutCloudFront
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: GET
+      IntegrationUri: !Sub 'https://${WebBucket.RegionalDomainName}/favicon.svg'
+      PayloadFormatVersion: '1.0'
+      ResponseParameters: { '200': { ResponseParameters: [{ Destination: 'overwrite:header.x-content-type-options', Source: nosniff }, { Destination: 'overwrite:header.referrer-policy', Source: strict-origin-when-cross-origin }] } }
+  WebFaviconRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: WithoutCloudFront
+    Properties: { ApiId: !Ref HttpApi, RouteKey: 'GET /favicon.svg', Target: !Sub 'integrations/${WebFaviconIntegration}' }
+
+  WebPageIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: WithoutCloudFront
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: GET
+      IntegrationUri: !Sub 'https://${WebBucket.RegionalDomainName}/index.html'
+      RequestParameters: { 'overwrite:path': /index.html }   # or the visitor's own path is added to it
+      PayloadFormatVersion: '1.0'
+      ResponseParameters: { '200': { ResponseParameters: [{ Destination: 'overwrite:header.x-content-type-options', Source: nosniff }, { Destination: 'overwrite:header.referrer-policy', Source: strict-origin-when-cross-origin }] } }
+  WebPageRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: WithoutCloudFront
+    Properties: { ApiId: !Ref HttpApi, RouteKey: '$default', Target: !Sub 'integrations/${WebPageIntegration}' }
+
   # ───────────────────────── Spend guard ─────────────────────────
   CostBudget:
     Type: AWS::Budgets::Budget
@@ -573,13 +701,112 @@ Resources:
         - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
           Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
 
+  # Budgets see spending hours late. This cuts the functions off from every AWS service at half the budget.
+  BudgetStopRole:
+    Type: AWS::IAM::Role
+    Condition: HasAlertEmail
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{ Effect: Allow, Principal: { Service: budgets.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: stop-functions
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: [!GetAtt ApiFunctionRole.Arn, !GetAtt AiFunctionRole.Arn, !GetAtt NotifierFunctionRole.Arn]
+                Condition: { ArnEquals: { iam:PolicyARN: arn:aws:iam::aws:policy/AWSDenyAll } }
+
+  BudgetStop:
+    Type: AWS::Budgets::BudgetsAction
+    Condition: HasAlertEmail
+    Properties:
+      BudgetName: !Ref CostBudget
+      ActionType: APPLY_IAM_POLICY
+      ApprovalModel: AUTOMATIC
+      NotificationType: ACTUAL
+      ActionThreshold: { Type: PERCENTAGE, Value: 50 }
+      ExecutionRoleArn: !GetAtt BudgetStopRole.Arn
+      Definition:
+        IamActionDefinition:
+          PolicyArn: arn:aws:iam::aws:policy/AWSDenyAll
+          Roles: [!Ref ApiFunctionRole, !Ref AiFunctionRole, !Ref NotifierFunctionRole]
+      Subscribers: [{ Type: EMAIL, Address: !Ref AlertEmail }]
+
+  # Traffic alarms react within minutes. To switch the site back on, redeploy or set the stage's limits again.
+  TrafficStopFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Switches the site off when an alarm reports far more traffic than expected.
+      Runtime: python3.13
+      Handler: index.handler
+      MemorySize: 128
+      InlineCode: |
+        import os
+        import boto3
+
+        def handler(event, context):
+            print("Switching the site off:", event.get("alarmData", {}).get("alarmName"))
+            boto3.client("apigatewayv2").update_stage(
+                ApiId=os.environ["API_ID"],
+                StageName="$default",
+                DefaultRouteSettings={"ThrottlingBurstLimit": 0, "ThrottlingRateLimit": 0},
+            )
+      Environment: { Variables: { API_ID: !Ref HttpApi } }
+      LoggingConfig: { LogGroup: !Ref TrafficStopLogGroup }
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: apigateway:PATCH
+              Resource: !Sub 'arn:aws:apigateway:${AWS::Region}::/apis/${HttpApi}/stages/*'
+  TrafficStopLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub '/huddle/${AWS::StackName}/traffic-stop', RetentionInDays: 7 }
+  TrafficStopPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref TrafficStopFunction
+      Action: lambda:InvokeFunction
+      Principal: lambda.alarms.cloudwatch.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+
+  HourlyTrafficAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Unusually heavy traffic this hour. The site switches itself off.
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions: [{ Name: ApiId, Value: !Ref HttpApi }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: !Ref MaxRequestsPerHour
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!GetAtt TrafficStopFunction.Arn]
+  DailyTrafficAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Unusually heavy traffic today. The site switches itself off.
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions: [{ Name: ApiId, Value: !Ref HttpApi }]
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: !Ref MaxRequestsPerDay
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!GetAtt TrafficStopFunction.Arn]
+
 Outputs:
   SiteUrl:
     Description: Open this. Organizers sign in at /app; each organization's portal is <SiteUrl>/<org>.
-    Value: !Sub 'https://${Distribution.DomainName}'
+    Value: !If [WithCloudFront, !Sub 'https://${Distribution.DomainName}', !GetAtt HttpApi.ApiEndpoint]
   WebBucketName:
     Value: !Ref WebBucket
   DistributionId:
+    Condition: WithCloudFront
     Value: !Ref Distribution
   ApiEndpoint:
     Value: !GetAtt HttpApi.ApiEndpoint

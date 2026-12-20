@@ -31,6 +31,7 @@ import type { Router } from '../src/http/router.js';
 import type { ApiResponse, AuthUser } from '../src/http/types.js';
 import type { AiAction, AiClient } from '../src/integrations/ai-client.js';
 import { InProcessBus } from '../src/integrations/bus.js';
+import { dailySpend } from '../src/integrations/daily-cap.js';
 import type { Mail, Mailer } from '../src/integrations/mailer.js';
 import type { Moderator } from '../src/integrations/moderation.js';
 import { NoSpeech } from '../src/integrations/speech.js';
@@ -402,6 +403,16 @@ describe('organizations and their public portals', () => {
     // Deleted events disappear.
     await call('DELETE', `/api/events/${event.id}`);
     expect(await history(guest)).toEqual([]);
+  });
+
+  it('stops paid services at the daily cap', async () => {
+    let day = new Date('2026-12-20T10:00:00Z');
+    const spend = dailySpend('speech', { ai: null, speech: 2, moderation: null }, new Repository(new FileTable()), () => day);
+    await spend();
+    await spend();
+    await expect(spend()).rejects.toMatchObject({ status: 429 });
+    day = new Date('2026-12-21T10:00:00Z');
+    await spend();
   });
 
   it('sums up each event for the organization home', async () => {

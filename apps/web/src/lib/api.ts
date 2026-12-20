@@ -46,7 +46,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** How often to repeat a read when the service is momentarily busy, with the wait before each. */
+const BUSY_RETRY_MS = [250, 700, 1500];
+
+async function request<T>(method: string, path: string, body?: unknown, attempt = 0): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (!path.startsWith('/public') && !path.startsWith('/ack')) {
@@ -62,6 +65,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const err = (data as { error?: { code: string; message: string } } | null)?.error;
+    if (res.status === 503 && !err && method === 'GET' && attempt < BUSY_RETRY_MS.length) {
+      await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_MS[attempt]));
+      return request(method, path, body, attempt + 1);
+    }
     if (res.status === 503 && !err) throw new ApiError(503, 'unavailable', 'The service is busy. Try again in a moment.');
     if (res.status === 401 && window.location.pathname.startsWith('/app') && window.location.pathname !== '/auth/login') {
       window.location.assign(`/auth/login?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);

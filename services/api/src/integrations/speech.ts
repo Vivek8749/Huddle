@@ -1,5 +1,6 @@
 /** Spoken version of the latest update (Amazon Polly), for guests who prefer to listen. */
 import { PollyClient, SynthesizeSpeechCommand } from '@aws-sdk/client-polly';
+import type { Spend } from './daily-cap.js';
 
 export interface Speech {
   readonly enabled: boolean;
@@ -11,13 +12,18 @@ export class PollySpeech implements Speech {
   private readonly polly: PollyClient;
   private readonly cache = new Map<string, Buffer>(); // per warm Lambda; keeps repeat plays free
 
-  constructor(private readonly voiceId: string, region: string) {
+  constructor(
+    private readonly voiceId: string,
+    region: string,
+    private readonly spend: Spend,
+  ) {
     this.polly = new PollyClient({ region });
   }
 
   async synthesize(text: string): Promise<Buffer> {
     const cached = this.cache.get(text);
     if (cached) return cached;
+    await this.spend();
     const out = await this.polly.send(
       new SynthesizeSpeechCommand({
         Text: text.slice(0, 2500),

@@ -61,7 +61,7 @@ export class EventsService {
       venue: details?.locations[0]?.name ?? null,
       theme: site.theme,
       accent: site.accent,
-      coverUrl: cover ? toPublicMedia(cover).thumbUrl : null,
+      coverUrl: cover ? toPublicMedia(cover, this.d.config.mediaBaseUrl).thumbUrl : null,
       openQuestions: questions.filter(q => !q.answer).length,
       guests: registrations.reduce((sum, g) => sum + g.partySize, 0),
       capacity: details?.registration.capacity ?? null,
@@ -117,7 +117,7 @@ export class EventsService {
       },
       guestUrl: this.guestUrl(record),
       site: siteFor(record, media),
-      media: media.map(toPublicMedia),
+      media: media.map((m) => toPublicMedia(m, this.d.config.mediaBaseUrl)),
     };
   }
 

@@ -8,12 +8,12 @@ export function mediaKeys(eventId: string, mediaId: string, contentType: string)
   return { key: `${base}/original.${EXTENSIONS[contentType] ?? 'bin'}`, thumbKey: `${base}/thumb.jpg` };
 }
 
-export function toPublicMedia(item: MediaItem): PublicMedia {
+export function toPublicMedia(item: MediaItem, baseUrl: string): PublicMedia {
   return {
     id: item.id,
     kind: item.kind,
-    url: `/${item.key}`,
-    thumbUrl: `/${item.thumbKey}`,
+    url: `${baseUrl}/${item.key}`,
+    thumbUrl: `${baseUrl}/${item.thumbKey}`,
     width: item.width,
     height: item.height,
     altText: item.altText,
