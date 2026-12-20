@@ -1,4 +1,5 @@
 import json
+from http.client import IncompleteRead
 
 import pytest
 
@@ -136,3 +137,25 @@ def test_images_are_sent_inline():
         llm.generate(task="assist", system="s", turns=[turn], output=AssistResult)
     parts = calls[0][2]["contents"][0]["parts"]
     assert parts[1] == {"inlineData": {"mimeType": "image/jpeg", "data": "QUJD"}}
+
+
+@pytest.mark.parametrize("body", [b"<html>bad gateway</html>", None])
+def test_a_broken_reply_is_a_clear_error_not_a_crash(monkeypatch, body):
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def read(self, *_):
+            if body is None:
+                raise IncompleteRead(b"{")
+            return body
+
+    monkeypatch.setattr("huddle_ai.llm.gemini.urlopen", lambda *a, **k: Response())
+    with pytest.raises(LLMError) as err:
+        run(GeminiLLM(settings()))
+    assert err.value.code == "upstream" and err.value.retryable

@@ -97,7 +97,10 @@ def test_removal_request_is_respected(festival):
 
 
 @pytest.mark.parametrize(("message", "asks"), [("Start at 7 tonight", True), ("Start at 7 pm tonight", False),
-                                                ("Start at 19:00", False), ("Book at 7 tables", False)])
+                                                ("Start at 19:00", False), ("Book at 7 tables", False),
+                                                ("Close registration by 12 Dec", False), ("Run it from 10 to 14 Dec", False),
+                                                ("Close it by 12th December", False), ("Run it from 5 to 8 PM", False),
+                                                ("Start at 7 in the evening", False), ("Start at 7", True)])
 def test_bare_hour_asks_for_am_or_pm(festival, message, asks):
     out = guard(festival, message, lambda e: None)
     assert any("AM or" in q for q in (out.follow_ups if out.event else out.follow_ups)) is asks
@@ -153,3 +156,26 @@ def test_typo_ampm_counts_as_a_time(festival):
 def test_reply_does_not_claim_a_reverted_change(festival):
     out = guard(festival, "Update the schedule please.", lambda e: setattr(e, "starts_at", e.starts_at[:11] + "09:00"),)
     assert "updated" not in out.reply.lower()
+
+
+@pytest.mark.parametrize(("message", "removed"), [
+    ("Take out the lantern walk", True), ("Take the lantern walk out", True), ("Get rid of the lantern walk", True),
+    ("The lantern walk isn't happening", True), ("We're not doing the lantern walk anymore", True),
+    ("Remove the lantern walk", True), ("Make the description warmer", False),
+])
+def test_a_session_goes_only_when_asked(festival, message, removed):
+    def mutate(e):
+        e.sessions = [s for s in e.sessions if s.id != "lantern-walk"]
+        e.tagline = "Warmer"
+    out = guard(festival, message, mutate)
+    assert ("lantern-walk" not in [s.id for s in out.event.sessions]) is removed
+
+
+def test_the_guards_question_comes_before_the_models(festival):
+    new = festival.model_copy(deep=True)
+    new.registration.capacity = 150
+    new.tagline = "Hi"
+    result = AssistResult(reply="Done.", event=new, change_summary=[], follow_ups=["a?", "b?", "c?"])
+    message = "Make it smaller"
+    out = apply_guards(result, festival, message, organizer_text(message, [], festival), "2026-12-19")
+    assert out.follow_ups[0].startswith("How many guests") and len(out.follow_ups) == 3

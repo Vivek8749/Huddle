@@ -19,7 +19,9 @@ from .schemas import AssistResult, EventDetails, Location
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _REMOVE_CUE = re.compile(
-    r"\b(remove|delete|drop|cancel|cancell?ed|scrap|skip|replace|instead of|no longer|merge|combine|hata|hatao)\b", re.I)
+    r"\b(remove|delete|drop|cancel|cancell?ed|scrap|skip|replace|instead of|no longer|merge|combine|hata|hatao|"
+    r"rid of|ditch|cut|without|anymore|any more|call(ed)? off|(take|taking|leave|leaving|call|calling)\b.{0,60}\b(out|off))\b|"
+    r"(\bnot|n['’]t)\b.{0,30}\b(happening|doing|having)\b", re.I)
 _MONTHS = r"jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
 _DAYS = r"mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun"
 _DATE_CUE = re.compile(
@@ -31,9 +33,14 @@ _TIME_CUE = re.compile(
 _RELATIVE_CUE = re.compile(
     r"\b(minutes?|mins?|hours?|hrs?|days?|weeks?|later|earlier|postpone[d]?|delay(ed)?|advance|push(ed)?|"
     r"extend(ed)?|shorten(ed)?|half an hour|baad|pehle|ghanta|ghante)\b", re.I)
-# "at 7" with no am/pm: skip when the number is a quantity ("at 7 tables") or already marked.
+# "at 7" with no am/pm: skip when the number is a quantity ("at 7 tables"), a date ("by 12 Dec",
+# "from 10 to 14 Dec") or already marked.
 _BARE_HOUR = re.compile(r"\b(?:at|from|till|until|by|@)\s+(\d{1,2})(?::(\d{2}))?(?!\d)(?!\s*(?:a?am|a?pm|a\.m|p\.m|baje|bje|hrs|hours?|"
-                        r"minutes?|mins?|people|guests?|seats?|rooms?|tables?|:))", re.I)
+                        r"minutes?|mins?|people|guests?|seats?|rooms?|tables?|:|st\b|nd\b|rd\b|th\b|[-/.]\d|"
+                        rf"(?:(?:to|till|until|-|–)\s*\d{{1,2}}\s*)?(?:of\s+)?(?:{_MONTHS})[a-z]*\b))", re.I)
+# One "PM" or "in the evening" settles the other times in the same message ("from 5 to 8 PM").
+_DAY_HALF = re.compile(
+    r"\d\s*(a?am|a?pm|a\.m|p\.m)\b|\b(noon|midnight|morning|afternoon|evening|at night|subah|dopahar|shaam|raat)\b", re.I)
 _INDOOR_CUE = re.compile(r"\b(indoor|indoors|inside|outdoor|outdoors|outside|open[- ]air|covered|roof|hall|room|andar|bahar)\b", re.I)
 _ACCESS_WORDS = {"ramp", "lift", "elevator", "wheelchair", "step-free", "stepfree", "quiet", "seating", "accessible",
                  "braille", "interpreter", "parking", "toilet", "restroom", "handrail", "signage"}
@@ -78,7 +85,7 @@ def apply_guards(result: AssistResult, current: EventDetails | None, message: st
         # If nothing is left to apply, the model's "I've updated..." would be false: say only what happened.
         result.reply = joined if result.event is None and forget else f"{result.reply.rstrip()} {joined}".strip()
     if asks:
-        result.follow_ups = list(dict.fromkeys([*result.follow_ups, *asks]))[:3]
+        result.follow_ups = list(dict.fromkeys([*asks, *result.follow_ups]))[:3]
     return result
 
 
@@ -226,6 +233,8 @@ def _people_and_zone(event, current, said, revert) -> None:
 
 
 def _bare_hours(message: str, notes: list[str], asks: list[str]) -> None:
+    if _DAY_HALF.search(message):
+        return
     for match in _BARE_HOUR.finditer(message):
         hour = int(match.group(1))
         if 1 <= hour <= 12:

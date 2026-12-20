@@ -7,7 +7,7 @@ provider is `services/ai/huddle_ai/llm/gemini.py` and uses only the standard lib
 |---|---|
 | `GEMINI_API_KEY` | Required. Create one at <https://aistudio.google.com/apikey>. `GOOGLE_API_KEY` also works. |
 | `GEMINI_MODEL` | Default `gemini-3.8-flash`. Any id from <https://ai.google.dev/gemini-api/docs/models>; `gemini-3.5-flash-lite` is cheaper. |
-| `GEMINI_THINKING_LEVEL` | Optional (`minimal`, `low`, `medium`, `high`). Only sent when set. Lower is faster. |
+| `GEMINI_THINKING_LEVEL` | Optional (`minimal`, `low`, `medium`, `high`). Lower is faster. On AWS it defaults to `low`, so answers arrive before the 28-second limit. Locally it is only sent when set. |
 | `AI_TEMPERATURE` | Optional. Only sent when set. |
 | `AI_MAX_OUTPUT_TOKENS` | Default 8192 for Gemini (thinking tokens count against it). |
 

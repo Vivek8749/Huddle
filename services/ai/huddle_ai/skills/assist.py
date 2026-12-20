@@ -48,10 +48,14 @@ def assist(llm: StructuredLLM, request: AssistRequest) -> AssistResult:
     # (The offline stub returns a fixed sample event on purpose, so it is exempt.)
     if getattr(llm, "name", "") != "stub":
         said = organizer_text(request.message, request.history, request.event)
+        asked = list(result.follow_ups)
         result = enforce_venue_grounding(result, request.event, said)
+        venue_asks = [q for q in result.follow_ups if q not in asked]
         # Dates, times, capacity, contact, entrance, accessibility: nothing new unless the organizer said it.
         previous = next((t.text for t in reversed(request.history) if t.role == "user"), "")
         result = apply_guards(result, request.event, request.message, said, request.today, previous)
+        # Guests can't go anywhere without a venue, so that question stays first.
+        result.follow_ups = list(dict.fromkeys([*venue_asks, *result.follow_ups]))[:3]
     if request.event is None and result.event is None:
         # A first message must produce a draft; anything else is a model mistake.
         result.follow_ups = result.follow_ups or ["What's the event called, and when and where is it?"]

@@ -42,9 +42,9 @@ Parameters:
     Description: Gemini model id used when AiProvider is 'gemini' (see ai.google.dev/gemini-api/docs/models).
   GeminiThinkingLevel:
     Type: String
-    Default: ''
+    Default: low
     AllowedValues: ['', minimal, low, medium, high]
-    Description: Optional Gemini thinking level. 'low' keeps answers inside the 28 s Lambda limit.
+    Description: Gemini thinking level. 'low' keeps answers inside the 28 s Lambda limit. Empty uses the model's own default.
   AiProviderLabel:
     Type: String
     Default: ''

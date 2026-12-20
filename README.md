@@ -244,7 +244,7 @@ These defaults are set with a student account's promotional credits in mind:
 - **AI limits:** 60 assistant calls per event per day, 300 guest AI questions per event or portal per day, and 20 events per organization.
 - **Infrastructure:** no always-on servers, no NAT gateway, no RDS. Lambdas run on arm64 and DynamoDB is on-demand. Logs are kept for 7 days.
 - **Throttling:** API Gateway allows 25 requests per second.
-- **Budget alert:** `ALERT_EMAIL` creates an AWS Budgets alert at 50% of a $10 monthly budget. It counts usage before credits, so it warns early.
+- **Budget alert:** `ALERT_EMAIL` creates an AWS Budgets alert at 50% of a $1 monthly budget (`BUDGET_USD` changes it), and the site switches itself off at that point. It counts usage before credits, so it warns early.
 
 ### AI guards
 

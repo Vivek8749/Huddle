@@ -18,6 +18,7 @@ import logging
 import os
 import re
 import time
+from http.client import HTTPException
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -52,7 +53,7 @@ def _urllib_transport(url: str, headers: dict, body: dict, timeout: float) -> tu
             return exc.code, json.loads(raw)
         except ValueError:
             return exc.code, raw
-    except (URLError, TimeoutError, OSError) as exc:
+    except (URLError, TimeoutError, OSError, HTTPException, ValueError) as exc:  # the last two: a cut-off or non-JSON reply
         cause = getattr(exc, "reason", exc)  # URLError wraps the real error (timeout, SSL, DNS...)
         log.warning("gemini request failed: %s: %s", type(cause).__name__, cause)
         raise LLMError(f"Could not reach the Gemini API ({type(cause).__name__}: {str(cause)[:120]}). Try again in a moment.",

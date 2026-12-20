@@ -8,13 +8,16 @@
 # Optional environment:
 #   AI_PROVIDER=stub|bedrock|gemini   default stub: every feature works with offline drafts
 #   ALERT_EMAIL=you@example.com       AWS Budgets alert when spend passes 50% of BUDGET_USD
-#   BUDGET_USD=10
+#   BUDGET_USD=1                      monthly budget; the site switches itself off at half of it
 #   BEDROCK_MODEL_ID=...              default us.amazon.nova-2-lite-v1:0 (cheap, AWS first-party)
 #   GEMINI_API_KEY=...                required with AI_PROVIDER=gemini (Google AI Studio key)
 #   GEMINI_MODEL=...                  default gemini-3.8-flash
-#   GEMINI_THINKING_LEVEL=low         optional: minimal|low|medium|high (faster answers)
-#   CREATE_SENDER_IDENTITY=false      if MAIL_FROM is already an SES identity outside this stack
+#   GEMINI_THINKING_LEVEL=low         optional: minimal|low|medium|high (lower is faster; default low)
+#   USE_CLOUDFRONT=false              if AWS hasn't verified the account for CloudFront yet
+#   CREATE_SENDER_IDENTITY=false      if MAIL_FROM is already an SES identity outside this stack (checked for you)
 #   STACK_NAME=huddle  AWS_REGION=us-east-1
+#
+# Updating a stack keeps its budget, alerts, sender, CloudFront and thinking settings unless you set them here.
 #
 # Needs: AWS CLI v2 and AWS SAM CLI configured with credentials, Node.js 22+, Python 3 with pip.
 set -euo pipefail
@@ -38,16 +41,28 @@ command -v aws >/dev/null || { echo "Missing required tool: aws" >&2; exit 1; }
 echo "▶ Checking deployment artifacts"
 BEDROCK_MODEL_ID="$MODEL_ID" npm run check:deploy
 
+aws sts get-caller-identity >/dev/null   # stop here if the credentials don't work
+if ! aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
+  # Defaults for a new stack only.
+  BUDGET_USD="${BUDGET_USD:-1}"
+  if [[ -z "${CREATE_SENDER_IDENTITY:-}" ]] \
+    && aws sesv2 get-email-identity --email-identity "$MAIL_FROM" --region "$AWS_REGION" >/dev/null 2>&1; then
+    CREATE_SENDER_IDENTITY=false
+  fi
+fi
+
 echo "▶ Deploying stack $STACK_NAME to $AWS_REGION (AI: $AI_PROVIDER)"
 params=(
   "MailFrom=$MAIL_FROM"
   "AiProvider=$AI_PROVIDER"
   "ModelId=$MODEL_ID"
-  "CreateSenderIdentity=${CREATE_SENDER_IDENTITY:-true}"
-  "MonthlyBudgetUsd=${BUDGET_USD:-10}"
   "GeminiModel=$GEMINI_MODEL"
-  "GeminiThinkingLevel=${GEMINI_THINKING_LEVEL:-}"
 )
+# SAM rejects "Name=" with nothing after it, so optional settings are passed only when set.
+[[ -n "${CREATE_SENDER_IDENTITY:-}" ]] && params+=("CreateSenderIdentity=$CREATE_SENDER_IDENTITY")
+[[ -n "${BUDGET_USD:-}" ]] && params+=("MonthlyBudgetUsd=$BUDGET_USD")
+[[ -n "${USE_CLOUDFRONT:-}" ]] && params+=("UseCloudFront=$USE_CLOUDFRONT")
+[[ -n "${GEMINI_THINKING_LEVEL:-}" ]] && params+=("GeminiThinkingLevel=$GEMINI_THINKING_LEVEL")
 # Only sent for Gemini. NoEcho hides it in CloudFormation; it is still readable in the Lambda's settings.
 [[ "$AI_PROVIDER" == gemini ]] && params+=("GeminiApiKey=$GEMINI_API_KEY")
 [[ -n "${ALERT_EMAIL:-}" ]] && params+=("AlertEmail=$ALERT_EMAIL")
@@ -73,8 +88,10 @@ aws s3 sync apps/web/dist/assets "s3://$BUCKET/assets" --delete \
 aws s3 sync apps/web/dist "s3://$BUCKET" --delete --exclude "assets/*" \
   --cache-control "no-cache"
 
-echo "▶ Refreshing CloudFront"
-aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" >/dev/null
+if [[ -n "$DISTRIBUTION" && "$DISTRIBUTION" != None ]]; then
+  echo "▶ Refreshing CloudFront"
+  aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" >/dev/null
+fi
 
 cat <<EOF
 
